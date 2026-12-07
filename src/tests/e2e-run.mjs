@@ -3725,6 +3725,36 @@ async function main() {
       return "按下缩放 / 卡片 Enter / 项目 Enter 与焦点回填 / 提示条悬停暂停均生效";
     });
 
+    await step("TC-E138", "登录层交互：密码可见性切换、演示账号一键填入", async () => {
+      // E137 结束时是已登录状态，先退回登录层
+      await ev(`document.getElementById('btnLogout').click();1`);
+      await sleep(400);
+      ok((await ev(`document.getElementById('authOverlay').hidden`)) === false, "退出后登录层应重新出现");
+
+      // ① 眼睛按钮：type 在 password / text 之间切，aria-pressed 跟着走
+      const t0 = await ev(`document.getElementById('loginPass').type`);
+      await ev(`document.getElementById('btnTogglePass').click();1`);
+      await sleep(120);
+      const shown = JSON.parse(await ev(`JSON.stringify({type:document.getElementById('loginPass').type,pressed:document.getElementById('btnTogglePass').getAttribute('aria-pressed'),label:document.getElementById('btnTogglePass').getAttribute('aria-label'),plain:document.querySelector('#btnTogglePass .eye-off').hidden})`));
+      ok(t0 === "password" && shown.type === "text" && shown.pressed === "true" && shown.plain === false, JSON.stringify(shown));
+      await ev(`document.getElementById('btnTogglePass').click();1`);
+      await sleep(120);
+      const hidden2 = JSON.parse(await ev(`JSON.stringify({type:document.getElementById('loginPass').type,pressed:document.getElementById('btnTogglePass').getAttribute('aria-pressed')})`));
+      ok(hidden2.type === "password" && hidden2.pressed === "false", JSON.stringify(hidden2));
+
+      // ② 演示账号卡片：两个框都要写满，而且填的是能真正登进去的那组
+      await ev(`document.getElementById('btnFillDemo').click();1`);
+      await sleep(150);
+      const filled = JSON.parse(await ev(`JSON.stringify({user:document.getElementById('loginUser').value,pass:document.getElementById('loginPass').value,focus:document.activeElement&&document.activeElement.id})`));
+      ok(filled.user === "admin" && filled.pass === "Nexus@2026", JSON.stringify(filled));
+      ok(filled.focus === "authSubmit", `填完焦点应落到登录按钮，实际：${filled.focus}`);
+
+      // ③ 直接提交：不是「填了个好看但登不进去」的表单
+      await ev(`document.getElementById('authForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));1`);
+      await waitFor(async () => (await ev(`document.getElementById('authOverlay').hidden`)) === true, 5000, "一键填入后登录");
+      return "密码可见性切换、演示账号填入并登录均生效";
+    });
+
     await step("TC-E18", "运行期间无未捕获异常", async () => {
       const errs = cdp.consoleErrors.filter((e) => !/favicon|404/i.test(e));
       ok(errs.length === 0, errs.slice(0, 3).join(" | "));

@@ -1,7 +1,7 @@
 # AGENTS（css）.md — css/ 目录规则
 
-> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
-> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+> 规约版本：v1.1 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-03
+> 变更历史：v1.1（2026-12-08）登录层改双栏、补 9b 的新 class 与视图进场约定，见 CHG-20261208-03；v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
 
 > 适用目录：`D:/NexusBoard/css/`
 > 适用文件：`style.css`（本目录唯一有效样式文件）
@@ -25,7 +25,8 @@
   - `#viewTitle`、`#taskCount`、`#searchInput`、`#filterPriority`、`#filterTag`、`#filterMine`、`#btnNewTask`
   - `#board`、`#btnAddColumn`、`#timelineHead`、`#timelineBody`、`#archiveList`
   - `.nav-item`、`.column`、`.card`、`.tag`、`.due`、`.avatar`、`.subtask-progress`、`.gantt-bar`、`.archive-item`
-  - `#authOverlay`、`#authForm`、`#authError`、`#taskModal`、`#taskForm`、`#toastBox`
+  - `#authOverlay`、`#authForm`、`#authError`、`#authTitle`、`#authSubtitle`、`#authSubmit`、`#authSubmitLabel`、`#btnTogglePass`、`#btnFillDemo`、`#btnResetDemo`、`#taskModal`、`#taskForm`、`#toastBox`
+  - 登录层双栏（9b）：`.auth-shell`（外层圆角与阴影）、`.auth-aside` / `.auth-aside-top` / `.auth-aside-copy` / `.auth-aside-foot`、`.auth-kicker` / `.auth-headline` / `.auth-points` / `.auth-point-ico` / `.auth-point-text` / `.auth-status-dot`；右栏 `.auth-card`（窄屏时它就是整张卡）、`.auth-heading`、`.auth-tabs` / `.auth-tab`、`.auth-field` / `.auth-label` / `.auth-input`、`.auth-eye` 与内部 `.eye-on` / `.eye-off`、`.auth-error`、`.auth-submit`、`.auth-demo` / `.auth-demo-fill` / `.auth-demo-sep`、`.auth-reset`
   - `#btnDataSource`、`#dsBadge`、`#dataSourceModal`、`#dsTypes`、`#dsFields`、`#dsStatus`、`.ds-type`、`.ds-status`
   - 任务列表新增：`#view-list`、`#listTable`、`.list-caption`、`#listHead`、`#listBody`、`.list-sort`、`.sort-mark`、`.list-row`、`.cell-input`、`.cell-select`、`.list-code`、`.list-sub`、`.row-open`、`#listEmpty`、`#listFoot`、`#listSummary`、`#btnListCsv`、`.col-check` / `.col-code` / `.col-title` / `.col-phase` / `.col-who` / `.col-pri` / `.col-due` / `.col-est` / `.col-status` / `.col-sub` / `.col-open`
   - 文档导入新增：`#view-import`、`#importSteps`、`.import-pane`、`#importDrop`、`.dropzone`、`#importPlanFile`、`#importPaste`、`#btnImportPaste`、`#importScan`、`#importScanNote`、`.scan-item`、`.kind-chip`、`.scan-badge`、`#importTitle`、`#importTarget`、`#importCount`、`#btnImportAddPhase`、`#importDraft`、`.draft-phase`、`.draft-phase-name`、`.draft-table`、`.draft-add`、`#importDone`、`#btnImportBack`、`#btnImportNext`、`#importStatus`
@@ -53,6 +54,7 @@
 - 弹窗：`.modal[open]` 使用 flex 列布局并限制最大高度；表单内部滚动；`.modal-actions` 固定在底部，保证窄窗口下按钮可见。
 - Toast 使用 `.toast`、`.toast.success`、`.toast.error`，不遮挡主操作区。
 - 动效（第 15 节）：入场类名只有三个——`.board-anim`、`.list-anim`、`.dash-anim`，都由 `js/app.js · playIntro()` / `replayDashboardIntro()` 挂载并在 760～900ms 后摘除。**所有入场动画必须写成 `.board-anim .card` 这种带前缀的形式**，不许直接挂在 `.card` / `.list-row` 上：看板与列表每次保存都会整块重绘，无前缀的动画会让「拖一张卡」变成「整板闪一下」。
+- **视图进场由 `.view-enter` 承担，不要给 `.view` 写常驻 `animation`**：类由 `switchView` 挂上、380ms 后摘掉，还带 `from-above` / `from-below` 两个方向。写成常驻动画的话，方向不可控，而且会和看板/列表自己的 `board-anim` / `list-anim` 抢同一个 `transform`（先抖一下再浮上来）。
 - 动画的 `fill-mode` 一律用 `backwards`，**不要用 `both` / `forwards`**：`both` 会在动画结束后永久保留终态 `transform: none`，而动画优先级高于普通声明，会把 `.card.dragging` 的倾斜、`.column.drag-over` 的缩放全部压死（台账 36）。
 - 错峰只给前 8 个元素（列表前 8 行、卡片前 8 张），步长 14～18ms，总延迟不超过 130ms；第 9 个之后统一给同一个延迟，避免第 30 张要等半秒才出现。
 - 新增关键帧只允许动 `transform` / `opacity` / `clip-path` / `filter`，不许动 `width` / `height` / `top` / `left`；一次性动画不进 `will-change`，只有常驻漂移的环境光允许。

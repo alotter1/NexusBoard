@@ -274,7 +274,7 @@ NexusBoard 是一个**纯前端、单用户、零依赖**的看板式项目工�
 
 | 类别 | 要求 |
 |---|---|
-| 性能 | 页面首屏可直接交互；数据源推送 400ms 防抖；E2E 137 条可在数分钟内跑完 |
+| 性能 | 页面首屏可直接交互；数据源推送 400ms 防抖；E2E 138 条可在数分钟内跑完 |
 | 安全 | 用户输入统一 `esc()`；口令 SHA-256 加盐且不落明文；仓库无密钥；查询默认只读并拦多语句 |
 | 兼容性 | Chromium / Edge 现代版本；明暗主题在 1440 / 1100 / 960 宽度下无重叠遮挡 |
 | 可靠性 | 损坏 JSON / 非数组账号库 / 旧快照均自愈或迁移，不阻塞启动 |
@@ -295,7 +295,7 @@ NexusBoard 是一个**纯前端、单用户、零依赖**的看板式项目工�
 ## 6. 验收方式
 
 1. 每条 AC 必须能用「给定 / 当 / 则」判定，并落在 `docs/traceability.md` 的 FR → AC → TC → 代码锚点行中。
-2. 自动证据：`npm run verify`（lint + 2242 条单测 + 22 项 WebDAV 链路 + 15 项 check）与 `npm run test:e2e`（137 条，报告写入 `docs/e2e-results.json`）。
+2. 自动证据：`npm run verify`（lint + 2242 条单测 + 22 项 WebDAV 链路 + 15 项 check）与 `npm run test:e2e`（138 条，报告写入 `docs/e2e-results.json`）。
 3. 人工证据：`MANUAL` 条目按 `docs/review/02-manual-checklist.md` 当面核对并在矩阵记录日期。
 4. 变更控制：新增或修改 FR 必须先在 SPEC 增 AC，再改矩阵，最后改代码，并生成 `docs/changes/CHG-*.md` 记录。
 

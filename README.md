@@ -45,7 +45,7 @@ npm run verify      # lint → 2,242 条单测 → 22 项 WebDAV 链路 → chec
 | `npm run lint` | 零依赖静态规则：`var`、`console.log`、松等号、制表符、行尾空白、疑似密钥、未转义 `innerHTML` |
 | `npm run test:unit` | 纯逻辑与协议层单测（`node --test`），2,242 条 |
 | `npm run verify:dav` | 自带 RFC 4918 子集 DAV 服务端 + 真实 `serve.mjs` 代理，22 项读写全链路 |
-| `npm run test:e2e` | 真实端到端（无头 Edge + CDP），137 条，报告写 `docs/e2e-results.json` |
+| `npm run test:e2e` | 真实端到端（无头 Edge + CDP），138 条，报告写 `docs/e2e-results.json` |
 | `npm run check` | 15 项一致性：语法、代码规模、AGENTS 齐全 / 命名、占位标注、版本串、零外链、无密钥、E2E 新鲜度、规格完整、矩阵完整、变更格式、启动器契约、AGENTS 与实现一致、代码规约（键名 / 颜色基线）、HTML 结构 |
 | `npm run doctor` | 环境自检：运行时、端口占用、浏览器可用性 |
 
@@ -74,7 +74,7 @@ sw.js / manifest.webmanifest / icons/
 | 需求与非目标 | `docs/SRS.md`（305 行，142 条 FR） |
 | 怎么分层、为什么这么选 | `docs/ARCHITECTURE.md` |
 | 开发计划与里程碑 | `docs/DEVELOPMENT-PLAN.md` |
-| 逐条验收标准 | `docs/specs/SPEC-*.md`（35 份，477 条 AC） |
+| 逐条验收标准 | `docs/specs/SPEC-*.md`（35 份，478 条 AC） |
 | 需求→用例→代码的对应 | `docs/traceability.md` |
 | 每个判断当时否掉了什么 | `docs/decisions.md`（77 条） |
 | 每次改动的为什么与结果 | `docs/changes/`（43 条） |

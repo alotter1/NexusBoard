@@ -8,10 +8,10 @@
 | 指标 | 数值 | 说明 |
 |---|---|---|
 | 功能需求覆盖 | 142 / 142 | SRS 第 3 章逐条索引的唯一 FR 编号全部至少有一条 AC；SPEC-34 / SPEC-35 新增 FR-DL1、FR-RK1、FR-PW1、FR-WD1、FR-RS1 |
-| 验收标准总数 | 477 | 规格中的 AC 条目（由 `check` 第 9 项计数，与本节一致） |
-| 自动化覆盖 | 272 / 477 | 有 E2E 用例（TC-Exx）直接证明 |
-| 人工核对 | 205 / 477 | 标 MANUAL，需按第四节的清单当面点过；多数另有 `node --test` 纯逻辑单测逐条证明，3 条由 `scripts/verify-mysql.mjs` 在真实 MySQL 8.0 上实证，见 R3／R4／R6／R11／R12／R13／R14／R16 |
-| 端到端用例 | 137 | `src/tests/e2e-run.mjs`，最近一轮 137/137 通过 |
+| 验收标准总数 | 478 | 规格中的 AC 条目（由 `check` 第 9 项计数，与本节一致） |
+| 自动化覆盖 | 273 / 478 | 有 E2E 用例（TC-Exx）直接证明 |
+| 人工核对 | 205 / 478 | 标 MANUAL，需按第四节的清单当面点过；多数另有 `node --test` 纯逻辑单测逐条证明，3 条由 `scripts/verify-mysql.mjs` 在真实 MySQL 8.0 上实证，见 R3／R4／R6／R11／R12／R13／R14／R16 |
+| 端到端用例 | 138 | `src/tests/e2e-run.mjs`，最近一轮 138/138 通过 |
 
 ## 二、FR → AC → TC → 代码
 
@@ -30,6 +30,7 @@
 | AC-01-09 | FR-AU1 | MANUAL | `js/app.js · verifyPassword()` | 人工 |
 | AC-01-10 | FR-AU2 | TC-E24 | `js/app.js · initAccounts()` | 自动 |
 | AC-01-11 | FR-AU2 | TC-E25 | `js/app.js · submitAuth()` | 自动 |
+| AC-01-12 | FR-AU1 | TC-E138 | `js/app.js · bindAuthUI()` | 自动 |
 
 ### SPEC-02 · 项目、列、任务与拖拽
 

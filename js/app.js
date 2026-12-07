@@ -623,6 +623,14 @@ function validateAccountInput(username, password) {
 }
 
 let authMode = "login";
+/** 报错不只是写文字：11.5px 的一行红字在整块表单里很容易被忽略，
+    抖一下才能让人确认「刚才那下点到了」。空消息不抖。 */
+function setAuthError(msg) {
+  const el = $("#authError");
+  el.textContent = msg;
+  if (msg) playIntro(el, "auth-shake", 460);
+}
+
 function setAuthMode(mode) {
   authMode = mode === "register" ? "register" : "login";
   $$(".auth-tab").forEach(b => {
@@ -633,8 +641,23 @@ function setAuthMode(mode) {
   });
   $("#authTitle").textContent = authMode === "login" ? "欢迎回来" : "创建账号";
   $("#authSubtitle").textContent = authMode === "login" ? "登录后继续管理你的项目与任务" : "设置用户名与密码，账号保存在本机";
-  $("#authSubmit").textContent = authMode === "login" ? "登录" : "注册并登录";
+  $("#authSubmitLabel").textContent = authMode === "login" ? "登录" : "注册并登录";
   $("#authError").textContent = "";
+  // 切回登录时把密码框复位成密文：否则在注册页点过「显示密码」，
+  // 退出再进来密码就是明文躺在那儿。
+  const pass = $("#loginPass");
+  if (pass) {
+    pass.type = "password";
+    const eye = $("#btnTogglePass");
+    if (eye) {
+      eye.setAttribute("aria-pressed", "false");
+      eye.setAttribute("aria-label", "显示密码");
+      const on = eye.querySelector(".eye-on");
+      const off = eye.querySelector(".eye-off");
+      if (on) on.hidden = false;
+      if (off) off.hidden = true;
+    }
+  }
 }
 
 function updateUserChip() {
@@ -643,9 +666,28 @@ function updateUserChip() {
   $("#currentUserAvatar").textContent = session ? session.username[0].toUpperCase() : "?";
 }
 
-function showLoginIfNeeded() {
+function showAuthOverlay() {
   setAuthMode("login");
-  $("#authOverlay").hidden = !!getSession();
+  $("#authOverlay").hidden = false;
+  // 覆盖层的入场是 display 切换重播 CSS 动画；这里只把焦点送进第一个输入框，
+  // 键盘用户不用先 Tab 一圈才开始打字。80ms 是为了等入场动画先铺开。
+  setTimeout(() => $("#loginUser").focus({ preventScroll: true }), 80);
+}
+
+/** 收起登录层并让主界面淡入接上：覆盖层立刻隐藏（不拖 300ms 才见到界面），
+    交接感由 #app 的 480ms 淡入完成。 */
+function hideAuthOverlay() {
+  $("#authOverlay").hidden = true;
+  playIntro($("#app"), "app-in", 520);
+}
+
+function showLoginIfNeeded() {
+  if (getSession()) {
+    $("#authOverlay").hidden = true;
+    updateUserChip();
+    return;
+  }
+  showAuthOverlay();
   // 旧版账号库无法复现原密码时会在 initAccounts 里重建，这里当面告知，避免用户以为密码被盗改
   if (demoRepaired) {
     $("#authSubtitle").textContent = `检测到演示账号来自旧版本，已按默认密码 ${DEMO_PASSWORD} 重置，可直接登录`;
@@ -658,13 +700,13 @@ async function submitAuth() {
   const username = $("#loginUser").value.trim();
   const password = $("#loginPass").value;
   const invalid = validateAccountInput(username, password);
-  if (invalid) { $("#authError").textContent = invalid; return; }
+  if (invalid) { setAuthError(invalid); return; }
 
   let accounts = getAccounts();
   if (!Array.isArray(accounts)) accounts = [];
   if (authMode === "register") {
     if (accounts.some(a => a && a.username === username)) {
-      $("#authError").textContent = "该用户名已存在，请直接登录";
+      setAuthError("该用户名已存在，请直接登录");
       return;
     }
     const salt = uid("salt");
@@ -678,11 +720,11 @@ async function submitAuth() {
       accounts = await initAccounts();
       account = accounts.find(a => a && a.username === username);
     }
-    if (!account) { $("#authError").textContent = "账号不存在，请先注册"; return; }
+    if (!account) { setAuthError("账号不存在，请先注册"); return; }
     if (!(await verifyPassword(account, password))) {
-      $("#authError").textContent = account.username === DEMO_USER
+      setAuthError(account.username === DEMO_USER
         ? `密码错误。演示账号默认密码为 ${DEMO_PASSWORD}，也可点下方「重置演示账号密码」`
-        : "密码错误，请重试";
+        : "密码错误，请重试");
       return;
     }
   }
@@ -691,7 +733,7 @@ async function submitAuth() {
   const welcome = authMode === "login" ? `欢迎回来，${username}` : `账号已创建，欢迎 ${username}`;
   setAuthMode("login");
   $("#loginPass").value = "";
-  $("#authOverlay").hidden = true;
+  hideAuthOverlay();
   updateUserChip();
   toast(welcome, "success");
 }
@@ -701,7 +743,7 @@ async function resetDemoAccount() {
   saveAccounts(list);
   await initAccounts();
   demoRepaired = false;
-  $("#authError").textContent = "";
+  setAuthError("");
   $("#loginPass").value = "";
   toast(`演示账号已重置：${DEMO_USER} / ${DEMO_PASSWORD}`, "success");
 }
@@ -709,6 +751,32 @@ async function resetDemoAccount() {
 function bindAuthUI() {
   $$(".auth-tab").forEach(b => b.onclick = () => setAuthMode(b.dataset.auth));
   $("#authForm").addEventListener("submit", (e) => { e.preventDefault(); submitAuth(); });
+
+  // 密码可见性：把「填错了一直重试」这种常见卡点直接解决。
+  // 图标语义按「下一步能做什么」走：密文时显示睁眼（点它 = 显示），明文时显示划掉的眼。
+  $("#btnTogglePass").onclick = () => {
+    const input = $("#loginPass");
+    const visible = input.type === "text";
+    input.type = visible ? "password" : "text";
+    const eye = $("#btnTogglePass");
+    eye.setAttribute("aria-pressed", String(!visible));
+    eye.setAttribute("aria-label", visible ? "显示密码" : "隐藏密码");
+    eye.querySelector(".eye-on").hidden = !visible;
+    eye.querySelector(".eye-off").hidden = visible;
+    input.focus();
+  };
+
+  // 演示账号一键填入：手抄 `Nexus@2026` 很容易错在 @ 或大小写，
+  // 而演示账号存在的意义就是「不用记也能进」。
+  $("#btnFillDemo").onclick = () => {
+    setAuthMode("login");
+    $("#loginUser").value = DEMO_USER;
+    $("#loginPass").value = DEMO_PASSWORD;
+    setAuthError("");
+    $("#authSubmit").focus();
+    toast("已填入演示账号，点登录即可", "info");
+  };
+
   $("#btnResetDemo").onclick = () => resetDemoAccount();
   $("#btnLogout").onclick = () => {
     localStorage.removeItem(SESSION_KEY);
@@ -2940,15 +3008,38 @@ const VIEW_TITLES = {
 };
 const VIEWS = Object.keys(VIEW_TITLES);
 
+/** 视图进场：挂类 → 播放 → 到时摘掉。用完即摘而不是 fill:both，
+    否则 transform:none 会留成终态，压住列拖拽的缩放与卡片倾斜。 */
+const VIEW_TIMERS = new WeakMap();
+function playViewEnter(el, dir) {
+  if (!el) return;
+  clearTimeout(VIEW_TIMERS.get(el));
+  el.classList.remove("view-enter", "from-above", "from-below");
+  void el.offsetWidth;               // 强制回流，同一个视图连点两次也能重播
+  // 顺着导航顺序给方向：往下的视图从下方浮起，往上的从上方落下。
+  if (dir > 0) el.classList.add("from-below");
+  else if (dir < 0) el.classList.add("from-above");
+  el.classList.add("view-enter");
+  VIEW_TIMERS.set(el, setTimeout(() => {
+    el.classList.remove("view-enter", "from-above", "from-below");
+    VIEW_TIMERS.delete(el);
+  }, 380));
+}
+
 function switchView(view) {
   if (!VIEW_TITLES[view]) view = "board";
+  const prev = state.view;
+  const dir = VIEWS.indexOf(view) - VIEWS.indexOf(prev);
   state.view = view;
   // 每次进入仪表盘都重播一次入场：数字滚动和图表揭开是「回来了」的信号
   if (view === "dashboard") { lastDashKey = ""; dashEntered = true; }
   $$(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   VIEWS.forEach(v => {
     const el = $("#view-" + v);
-    if (el) el.hidden = v !== view;
+    if (!el) return;
+    const on = v === view;
+    el.hidden = !on;
+    if (on) playViewEnter(el, dir);
   });
   $("#viewTitle").textContent = VIEW_TITLES[view];
   // 入场动画只在「进入视图」时播一次；renderBoard / renderList 之后的重绘不再重播

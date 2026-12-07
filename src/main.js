@@ -2,7 +2,7 @@
 // 界面逻辑仍在 historic controller（js/app.js）里，这里负责把它加载进来。
 // 改 app.js 后要同步提升查询串，否则旧缓存会静默盖住改动。
 if (typeof document !== "undefined") {
-  import("../js/app.js?v=20261207a");
+  import("../js/app.js?v=20261208b");
 }
 
 import { state, hydrate } from "./core/state.js";

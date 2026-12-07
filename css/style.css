@@ -51,6 +51,17 @@
   --ease-out: cubic-bezier(.2, .8, .3, 1);      /* 快出慢收，界面动效的默认 */
   --ease-soft: cubic-bezier(.4, 0, .2, 1);      /* 两端都缓，长距离位移 */
   --ease-spring: cubic-bezier(.2, 1.15, .4, 1); /* 轻微回弹，只给「到达」用 */
+  /* ---- 登录品牌区：渐变底上的前景与光斑 ----
+     这里的字面量都写在令牌行，由 check 第 14 项豁免；别处一律 var(--on-brand*)，
+     否则深色主题下白字会突然变成看不清的灰。渐变刻意压深：
+     白字要落在 4.5:1 以上，直接用 --primary 会偏亮。 */
+  --on-brand: #ffffff;
+  --on-brand-dim: rgba(255, 255, 255, .78);
+  --on-brand-faint: rgba(255, 255, 255, .46);
+  --on-brand-soft: rgba(255, 255, 255, .16);
+  --on-brand-glow: rgba(255, 255, 255, .55);
+  --on-brand-line: rgba(255, 255, 255, .26);
+  --brand-grad: linear-gradient(160deg, #3c46a8 0%, #6f4fd2 100%);
 }
 
 [data-theme="dark"] {
@@ -81,6 +92,8 @@
   --shadow-lg: 0 28px 70px rgba(0, 0, 0, .55);
   --shadow-lift: 0 16px 34px -12px rgba(0, 0, 0, .62), 0 3px 10px rgba(0, 0, 0, .3);
   --glass: rgba(24, 27, 36, .74);
+  /* 深色主题把品牌区整体压一档，避免在暗背景上「亮得跳出来」 */
+  --brand-grad: linear-gradient(160deg, #2b2f6b 0%, #4a3486 100%);
 }
 
 /* ===== 2. 基础 ===== */
@@ -200,11 +213,16 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   background: linear-gradient(90deg, var(--primary-soft), transparent);
   color: var(--primary); font-weight: 700;
 }
-.nav-item.active::before {
+/* 指示条常驻、靠 opacity + scaleY 过渡：原来只在 .active 时才生成伪元素，
+   切换视图时它是「凭空出现」，跟右侧内容的入场对不上节奏。 */
+.nav-item::before {
   content: ""; position: absolute; left: 0; top: 10px; bottom: 10px;
   width: 3px; border-radius: 0 3px 3px 0;
   background: linear-gradient(var(--primary), var(--primary-2));
+  opacity: 0; transform: scaleY(.35);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
 }
+.nav-item.active::before { opacity: 1; transform: none; }
 .nav-item.active svg { opacity: 1; }
 
 /* 除项目列表外都不收缩：窗口矮的时候宁可整栏滚动，也不要出现
@@ -485,8 +503,17 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 /* ===== 5. 看板 ===== */
 /* fill 用 backwards 而不是 both：both 会在动画结束后永久保留 transform:none，
    把卡片拖拽时的 rotate/scale 与列的 drag-over 缩放一起压死。 */
-.view { flex: 1; overflow: auto; padding: 22px 26px 44px; animation: viewIn .32s var(--ease-out) backwards; }
+/* 视图进场由 switchView 挂 .view-enter（带方向），不再写常驻 animation：
+   常驻 animation 在 hidden 切换时也会重播，但方向不可控；而且它和看板/列表
+   自己的入场（board-anim / list-anim）叠在一起，两层动画抢同一个 transform，
+   观感是「先抖一下再浮上来」。进场类用完即摘，终态回到普通声明。 */
+.view { flex: 1; overflow: auto; padding: 22px 26px 44px; }
+.view-enter { animation: viewIn .34s var(--ease-out) backwards; }
+.view-enter.from-below { animation-name: viewInUp; }
+.view-enter.from-above { animation-name: viewInDown; }
 @keyframes viewIn { from { opacity: 0; transform: translateY(10px) scale(.994); } to { opacity: 1; transform: none; } }
+@keyframes viewInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes viewInDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 
 .view-board { display: flex; gap: 16px; align-items: flex-start; }
 .board { display: flex; gap: 16px; align-items: flex-start; flex: 1; min-height: 100%; padding-right: 4px; }
@@ -880,31 +907,142 @@ input::placeholder, textarea::placeholder { color: var(--text-faint); }
 .boot-hint strong { color: var(--orange); font-size: 13px; }
 .boot-hint[hidden] { display: none; }
 
-/* ===== 9b. 登录 / 注册覆盖层 ===== */
+/* ===== 9b. 登录 / 注册覆盖层 =====
+   登录页是第一眼，原来只有一个 420px 白卡片：品牌、说明、表单、演示账号
+   四段信息挤在同一列，视线来回跳。现在拆成左右两栏——左边讲「这是什么、
+   能做什么、数据在哪」，右边只放表单；≤860px 收起左栏，退回单卡片。
+   所有颜色走令牌，新增字面量只出现在 :root 的 --on-brand* / --brand-grad。 */
 .auth-overlay {
   position: fixed; inset: 0; z-index: 1000;
-  display: grid; place-items: center; padding: 20px;
-  background: rgba(11, 14, 24, .52);
-  backdrop-filter: blur(10px);
-  animation: authFade .25s ease both;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; overflow: auto;
+  background:
+    radial-gradient(1000px 520px at 50% -10%, var(--primary-wash), transparent 68%),
+    rgba(11, 14, 24, .52);
+  backdrop-filter: blur(12px) saturate(1.08);
+  animation: authFade var(--dur-3) var(--ease-out) backwards;
 }
 @keyframes authFade { from { opacity: 0; } to { opacity: 1; } }
-.auth-card {
-  width: min(420px, 100%);
-  background: var(--panel); border: 1px solid var(--border);
-  border-radius: 22px; box-shadow: var(--shadow-lg);
-  padding: 30px 32px 22px;
-  animation: modalIn .3s var(--ease-out) both;
+
+/* margin:auto 而不是 place-items:center：内容比视口高时，居中会连顶部一起裁掉 */
+.auth-shell {
+  width: min(940px, 100%); margin: auto;
+  display: grid; grid-template-columns: 372px minmax(0, 1fr);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: authShellIn var(--dur-4) var(--ease-out) backwards;
 }
-.auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+@keyframes authShellIn { from { opacity: 0; transform: translateY(16px) scale(.986); } to { opacity: 1; transform: none; } }
+
+/* 左栏：品牌渐变。两团光斑用伪元素，不占 DOM、不挤文字 */
+.auth-aside {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 34px 30px 26px;
+  color: var(--on-brand);
+  background: var(--brand-grad);
+}
+.auth-aside::before {
+  content: ""; position: absolute; right: -110px; top: -120px;
+  width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, var(--on-brand-glow), transparent 66%);
+  opacity: .5; pointer-events: none;
+}
+.auth-aside::after {
+  content: ""; position: absolute; left: -20%; right: -40%; bottom: -58%; height: 320px;
+  background: radial-gradient(ellipse at 50% 0%, var(--on-brand-glow), transparent 70%);
+  opacity: .26; pointer-events: none;
+}
+.auth-aside > * { position: relative; z-index: 1; }
+.auth-aside-top { display: flex; align-items: center; gap: 12px; }
+/* 侧栏那个 logo 的扫光在渐变底上会糊成一片，这里关掉，只留底色 */
+.auth-aside .logo-mark {
+  width: 42px; height: 42px; font-size: 20px;
+  background: var(--on-brand); color: var(--primary);
+  box-shadow: 0 8px 18px var(--on-brand-soft), inset 0 0 0 1px var(--on-brand-soft);
+}
+.auth-aside .logo-mark::after { display: none; }
 .auth-brand-text { display: flex; flex-direction: column; line-height: 1.25; }
 .auth-brand-text strong { font-size: 15.5px; font-weight: 780; letter-spacing: -.02em; }
-.auth-brand-text span { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
-.auth-heading h2 { margin: 0; font-size: 21px; font-weight: 780; letter-spacing: -.03em; }
-.auth-heading p { margin: 5px 0 18px; font-size: 12px; color: var(--text-dim); }
+.auth-brand-text span { font-size: 11px; color: var(--on-brand-dim); margin-top: 2px; }
+
+.auth-aside-copy { margin-top: 44px; }
+.auth-kicker {
+  margin: 0 0 14px; font-size: 9.5px; font-weight: 750;
+  letter-spacing: .2em; color: var(--on-brand-faint);
+  animation: authRise var(--dur-4) var(--ease-out) backwards;
+}
+.auth-headline {
+  margin: 0; font-size: 27px; line-height: 1.36;
+  font-weight: 780; letter-spacing: -.02em;
+  animation: authRise var(--dur-4) var(--ease-out) 60ms backwards;
+}
+.auth-points {
+  list-style: none; margin: 26px 0 0; padding: 0;
+  display: flex; flex-direction: column; gap: 15px;
+}
+.auth-points li {
+  display: flex; gap: 11px; align-items: flex-start;
+  animation: authRise var(--dur-4) var(--ease-out) backwards;
+}
+.auth-points li:nth-child(1) { animation-delay: 120ms; }
+.auth-points li:nth-child(2) { animation-delay: 180ms; }
+.auth-points li:nth-child(3) { animation-delay: 240ms; }
+.auth-point-ico {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--on-brand-soft);
+  color: var(--on-brand);
+}
+.auth-point-ico svg { width: 14px; height: 14px; }
+.auth-point-text { display: flex; flex-direction: column; gap: 3px; }
+.auth-point-text strong { font-size: 12.5px; font-weight: 700; }
+.auth-point-text > span { font-size: 11px; line-height: 1.5; color: var(--on-brand-dim); }
+/* 看板缩略：三列 + 几条卡片的骨架，纯 CSS，不引图片 */
+.auth-preview {
+  margin-top: 32px; max-width: 268px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  animation: authRise var(--dur-4) var(--ease-out) 280ms backwards;
+}
+.pv-col {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 8px 7px; border-radius: 8px;
+  background: var(--on-brand-soft);
+}
+.pv-head { height: 4px; width: 54%; border-radius: 3px; background: var(--on-brand-dim); opacity: .6; margin-bottom: 2px; }
+.pv-bar { height: 13px; border-radius: 4px; background: var(--on-brand-line); }
+.pv-bar.short { height: 10px; }
+.pv-bar.hot { background: var(--on-brand-dim); opacity: .6; }
+.auth-aside-foot {
+  margin-top: auto; padding-top: 26px;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 10.5px; color: var(--on-brand-faint);
+  animation: authRise var(--dur-4) var(--ease-out) 300ms backwards;
+}
+.auth-status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px var(--on-brand-soft);
+}
+@keyframes authRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* 右栏：只放表单。窄屏时它自己就是整张卡片 */
+.auth-card {
+  padding: 38px 36px 24px;
+  display: flex; flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+}
+/* 窄屏收起左栏后品牌就看不见了，表单上方补一行紧凑的品牌头 */
+.auth-mini { display: none; align-items: center; gap: 10px; margin-bottom: 20px; }
+.auth-heading h2 { margin: 0; font-size: 23px; font-weight: 780; letter-spacing: -.03em; }
+.auth-heading p { margin: 6px 0 20px; font-size: 12px; color: var(--text-dim); line-height: 1.55; }
 .auth-tabs {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-  background: var(--panel-3); padding: 4px; border-radius: 10px; margin-bottom: 18px;
+  background: var(--panel-3); padding: 4px; border-radius: 11px; margin-bottom: 18px;
 }
 .auth-tab {
   height: 34px; border: none; border-radius: 8px; cursor: pointer;
@@ -913,16 +1051,70 @@ input::placeholder, textarea::placeholder { color: var(--text-faint); }
 }
 .auth-tab:hover { color: var(--text); }
 .auth-tab.active { background: var(--panel); color: var(--primary); box-shadow: var(--shadow-sm); }
-.auth-form { display: flex; flex-direction: column; gap: 13px; }
-.auth-form label { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; font-weight: 650; color: var(--text-dim); }
-.auth-form input { height: 42px; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-field { display: flex; flex-direction: column; gap: 7px; font-size: 11.5px; font-weight: 650; color: var(--text-dim); }
+/* 焦点环画在外层 .auth-input 上：输入框本体 outline:none 但环仍然可见，
+   所以不违背「不许把 focus 样式中掉」那条。 */
+.auth-input {
+  display: flex; align-items: center; gap: 9px;
+  height: 44px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 12px;
+  background: var(--panel-2);
+  transition: border-color var(--dur-2), background var(--dur-2), box-shadow var(--dur-2);
+}
+.auth-input > svg { width: 15px; height: 15px; color: var(--text-faint); transition: color var(--dur-2); }
+.auth-input:hover { border-color: var(--text-faint); }
+.auth-input:focus-within {
+  border-color: var(--primary); background: var(--panel);
+  box-shadow: 0 0 0 3px var(--primary-wash);
+}
+.auth-input:focus-within > svg { color: var(--primary); }
+.auth-input input {
+  flex: 1; min-width: 0; height: 100%; padding: 0;
+  border: 0; background: transparent; outline: none;
+  font-size: 13px; color: var(--text);
+}
+.auth-input input::placeholder { color: var(--text-faint); }
+.auth-eye {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--text-faint); cursor: pointer;
+  transition: background var(--dur-2), color var(--dur-2);
+}
+.auth-eye:hover { background: var(--panel-3); color: var(--text); }
+.auth-eye svg { width: 15px; height: 15px; }
 .auth-error { margin: 0; min-height: 17px; font-size: 11.5px; font-weight: 600; color: var(--red); }
-.auth-submit { height: 42px; width: 100%; font-size: 13px; }
+/* 报错时抖一下：文案本身很短，不动的话容易被当成「没反应」 */
+.auth-shake { animation: authShake var(--dur-4) var(--ease-soft) backwards; }
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  42% { transform: translateX(4px); }
+  64% { transform: translateX(-2px); }
+  84% { transform: translateX(2px); }
+}
+.auth-submit {
+  height: 46px; width: 100%; font-size: 13.5px;
+  border-radius: 12px; letter-spacing: .01em;
+}
+.auth-submit svg { width: 15px; height: 15px; transition: transform var(--dur-2) var(--ease-out); }
+.auth-submit:hover svg { transform: translateX(3px); }
 .auth-foot {
-  display: flex; flex-direction: column; gap: 5px; align-items: center;
-  margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 7px; align-items: center;
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
   font-size: 10.5px; color: var(--text-faint); text-align: center;
 }
+.auth-demo { display: flex; align-items: center; gap: 7px; }
+.auth-demo-fill {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px dashed var(--border-strong); background: var(--panel-2);
+  padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  transition: border-color var(--dur-2), background var(--dur-2), transform var(--dur-1);
+}
+.auth-demo-fill:hover { border-color: var(--primary); background: var(--primary-soft); }
+.auth-demo-fill:active { transform: scale(.97); }
+.auth-demo-sep { color: var(--text-faint); font-size: 10px; }
 .auth-foot code {
   font: 650 10.5px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
   color: var(--primary); background: var(--primary-soft);
@@ -934,6 +1126,19 @@ input::placeholder, textarea::placeholder { color: var(--text-faint); }
   padding: 2px 4px; border-radius: 4px;
 }
 .auth-reset:hover { background: var(--primary-soft); }
+
+/* 登录 → 工作台的交手：覆盖层立刻收起（不拖 300ms 才让用户看到界面），
+   主界面用 480ms 淡入接上，避免「白屏一闪」。只做 opacity，
+   不加 transform——#app 一旦有 transform 就会成为 fixed 子元素的包含块。 */
+.app-in { animation: appIn .48s var(--ease-out) backwards; }
+@keyframes appIn { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 860px) {
+  .auth-shell { grid-template-columns: minmax(0, 1fr); width: min(440px, 100%); }
+  .auth-aside { display: none; }
+  .auth-mini { display: flex; }
+  .auth-card { padding: 28px 26px 22px; }
+}
 
 /* ===== 9c. 用户状态与深度分析 ===== */
 .user-chip {

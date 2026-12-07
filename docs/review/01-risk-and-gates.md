@@ -30,7 +30,7 @@
 1. **[机器]** `npm run lint` — 零依赖静态规则（`var`、`console.log`、松等号、行尾空白、疑似密钥）。
 2. **[机器]** `npm run check` — 15 项：语法、规模、AGENTS 齐全 / 命名、占位标注、版本串一致、零外链、密钥与导出边界、E2E 新鲜度、规格完整性、追溯矩阵、变更记录、启动器契约、AGENTS 与实现一致性、代码规约（键名出处与 CSS 颜色基线）、文档结构（标签配平 / id 唯一 / 锚点可达）。
 3. **[机器]** `npm run test:unit` — 工具链规则、`js/lib/` 纯逻辑、MySQL 协议与 HTTP 数据库接口、AGENTS 一致性、重复任务、ICS 导出与快照差异的单元测试（当前 2242 条）。
-4. **[机器]** `npm run test:e2e` — 当前 137 条端到端；改动过 `js/app.js`、`js/lib/`、`index.html`、`css/style.css` 必须重跑。
+4. **[机器]** `npm run test:e2e` — 当前 138 条端到端；改动过 `js/app.js`、`js/lib/`、`index.html`、`css/style.css` 必须重跑。
 5. **[机器]** `npm run change -- "标题"` — 本次改动是否已有变更记录；`normal` 以上没有记录即视为流程不完整。
 
 闸门数字以命令输出为准，不在规范里手抄；抄了就会与真实值漂移。`check` 的第 8 项会比对 E2E 报告与运行时源码时间，报告过期即失败。
