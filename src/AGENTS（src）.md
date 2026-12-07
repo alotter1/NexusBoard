@@ -10,7 +10,7 @@
 - 本层不实现业务逻辑；业务模块在 `src/features/`，UI 组件在 `src/components/`，工具在 `src/utils/`。
 
 ## 2. 入口装配约定
-- 保留对 core 模块的命名导入：`state`（core/state.js）、`save` / `load`（core/storage.js）、`createEventBus`（core/events.js）、`route`（core/router.js）、`validate`（core/validator.js）。
+- 保留对 core 模块的命名导入：`state` / `hydrate`（core/state.js）、`readSnapshot` / `STORAGE_KEY`（core/storage.js）、`createEventBus`（core/events.js）、`parseHash` / `normalizeHash`（core/router.js）、`validate` / `validateTask` / `validateField`（core/validator.js）。
 - 对外导出保持 `eventBus` 与 `bootstrap()`，不得随意改名——`bootstrap()` 是启动钩子，`eventBus` 供事件通信。
 - 加载界面控制器的语句必须带浏览器环境判断（如 `typeof document !== "undefined"`），保证 Node 侧 `import` 入口不会因缺少 DOM 而报错。
 - 动态导入路径固定为 `../js/app.js`；界面控制器仍是唯一操作 DOM 的文件，本层不得直接操作 DOM。
