@@ -1,6 +1,6 @@
 # AGENTS（scripts）— `scripts/` 工具链与服务端规约
 
-> 覆盖：`scripts/*.mjs`（13 个入口）与 `scripts/lib/*.mjs`（9 个库，含 3 个单测）。
+> 覆盖：`scripts/*.mjs`（13 个入口）与 `scripts/lib/*.mjs`（9 个文件 = 5 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` + 4 个单测 `dav-api.test` / `rules.test` / `html-structure.test` / `agents-consistency.test`）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
 > 上级：根 `AGENTS.md`（总纲）。冲突时以根文件为准。
 > 原则：**这里的代码只服务两条链路**——本地启动（给人用）与闸门校验（给代理用）。任何一段都不得成为「运行界面必需但没人测」的黑盒。
 

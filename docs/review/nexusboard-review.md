@@ -2,7 +2,7 @@
 
 > 对应课程第 6 章：规矩不写在万能提示词里，写在可加载的规范里。审查代理读本总纲，再按改动范围加载分册。
 > 第 8 章的「评审员」复用 `03-boundary-and-output.md` 的越界口径：只判断有没有越界，不评价代码漂不漂亮。
-> 本目录共 4 份文件：本总纲 + 3 份分册。改动审查口径时，必须同步更新分册与 `.workbuddy/skills/nexusboard-review/SKILL.md` 的引用。
+> 本目录共 6 份文件：本总纲 + 5 份分册。改动审查口径时，必须同步更新分册与 `.workbuddy/skills/nexusboard-review/SKILL.md` 的引用。
 
 ## 一、风险分级（摘要）
 
@@ -23,12 +23,15 @@
 | `01-risk-and-gates.md` | 风险分级、敏感路径、机器能查的五道闸门及命令 | 每次审查先读；trivial 也要读第一节 |
 | `02-manual-checklist.md` | 必须人看（或代理逐条判断）的五类检查 | lite 与 full 必读；full 逐条过 |
 | `03-boundary-and-output.md` | 不要报什么、越界检查、输出格式与阻断等级 | full 必读；评审员只读越界一节 |
+| `04-security-selfcheck.md` | 代码库安全自查：三类扫描、三要素计分、D1～D4 状态与残余风险表 | 碰敏感路径、改代理 / 启动器 / 依赖边界时必读 |
+| `05-expansion-assessment.md` | 扩充评估：新增模块或能力的成本、收益与「该不该上」的判定 | 讨论要不要加功能 / 加依赖时读；不参与逐次代码审查 |
 
 ## 三、执行顺序
 
 1. 先按 `01-risk-and-gates.md` 定级，再跑机器闸门；任何一条失败先修，不靠眼看。
 2. 按等级加载 `02-manual-checklist.md` 与 `03-boundary-and-output.md`。
-3. 按 `03-boundary-and-output.md` 第三节格式输出，只报能被复现、能被利用或明确违规的问题。
+3. 碰敏感路径时加读 `04-security-selfcheck.md`；讨论「要不要扩」时读 `05-expansion-assessment.md`。
+4. 按 `03-boundary-and-output.md` 第三节格式输出，只报能被复现、能被利用或明确违规的问题。
 
 ## 四、口径约束
 

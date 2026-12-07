@@ -81,7 +81,7 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 - 源码：`js/app.js`、`js/lib/**`、`css/style.css`、`scripts/**`、`src/**`
 - 规格与需求：`docs/SRS.md`、`docs/specs/SPEC-01～18.md`、`docs/traceability.md`
 - 计划与决策：`docs/DEVELOPMENT-PLAN.md`、`docs/PROCESS.md`、`docs/decisions.md`
-- 变更与审查：`docs/changes/CHG-*.md`、`docs/review/nexusboard-review.md` 及三个分册
+- 变更与审查：`docs/changes/CHG-*.md`、`docs/review/nexusboard-review.md` 及五份分册
 - 测试证据：`src/tests/**`、`docs/e2e-results.json`、`docs/e2e/*.png`
 - 代理规约：根目录 `AGENTS.md` 与 15 份分级文件、`.codebuddy/rules/`
 

@@ -95,3 +95,14 @@
 | 审计 | —— | `js/app.js · audit / auditTabHTML` |
 | Markdown | `js/lib/markdown.js` | `js/app.js · 评论渲染` |
 | 迁移 | `js/lib/schema.js` | `js/app.js · applySnapshot` |
+| 保存视图 | `js/lib/views.js` | `js/app.js · renderSavedViews / applySavedView` |
+| 仪表盘下钻 | `js/lib/drilldown.js` | `js/app.js · renderDrill / CHART_HITS` |
+| MySQL 接入 | `js/lib/db-sql.js`、`js/lib/db-wizard.js` | `js/app.js · renderDbView / renderDbSteps` |
+| 排序与翻页 | `js/lib/db-sort.js` | `js/app.js · sortListTasks`（任务列表）与 `renderDbView` 的结果表 |
+| 重复任务与 ICS | `js/lib/recurrence.js`、`js/lib/export-ics.js` | `js/app.js · updateRecurHint`、顶栏 `#btnExportIcs` |
+| 覆盖前差异预览 | `js/lib/diff-snapshot.js` | `js/app.js · previewRemotePull` |
+| 工具实验室 | `js/lib/labs.js` | `js/app.js · runLabTool` |
+| 审批状态机 | `js/lib/approval.js` | `js/app.js · renderApproval`、卡片徽标 `approvalBadge()` |
+| XLSX 导出 | `js/lib/export-xlsx.js` | `js/app.js · 顶栏 #btnExportXlsx` |
+| 仪表盘布局 | `js/lib/dashboard-layout.js` | `js/app.js · dashboardLayout / applyDashboardLayout`、`#btnDashLayout` |
+| 风险登记 | `js/lib/risk-register.js` | `js/app.js · renderRiskCard`、`#riskList` |

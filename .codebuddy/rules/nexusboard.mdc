@@ -13,12 +13,15 @@ alwaysApply: true
 - 原生 HTML / CSS / JavaScript（ES Module），零框架、零构建、零第三方运行时依赖、无 CDN。
 - 服务端脚本只用 Node 内置模块；浏览器不直接开原始 TCP，数据库请求走同源 `POST /__nexusboard/db/*`。
 - 运行时入口只有 `index.html` → `src/main.js` → `js/app.js`；`docs/` 不被运行时引用。
+- `scripts/` 守 `scripts/AGENTS（scripts）.md` 的十条红线：零依赖、`check` 只准变严、判据必须正向、启动器 `detached` + `unref`、代理不落盘不记密码、`db-api` 不采信客户端 SQL、`dav-api` 只 http(s) 且超限返 413、`verify-*` 不写文件不开公网端口、规则库纯函数、`test-unit` 只收 `.test.mjs`。
+- WebDAV 代理（`scripts/lib/dav-api.mjs`）：同源 `/__nexusboard/dav/*`，只允许 `http(s)`，不跟随跨主机重定向；请求 4 MB / 响应 8 MB 上限，超限返 `413` 而不是掐 socket；密码只进 Basic 头，不得进日志、错误信息或响应体。
+- PWA：`sw.js` 一律网络优先、失败回缓存，**不拦** `/__nexusboard/*`（实时读写不能缓存）；改 `js/`、`css/`、`index.html` 必须递增版本串。
 
 ## 状态与存储
 
 - `state` 是唯一数据源；修改必须走「改 state → `save()` → `renderAll()`」。
 - 持久化键 `nexusboard.v1` 语义不得变更；账号、会话、数据源分别用 `nexusboard.accounts.v1` / `nexusboard.session.v1` / `nexusboard.datasource.v1`。
-- 旧快照统一经 `js/lib/schema.js` 链式迁移，只补缺失、不改已有值、重复执行幂等。
+- 旧快照统一经 `js/lib/schema.js` 链式迁移，只补缺失、不改已有值、重复执行幂等。当前快照 `version` 为 **8**：`tasks[].approval` 是四状态审批机（`js/lib/approval.js`：驳回必填理由、已通过不能直接驳回），`dashboard` 存仪表盘卡片顺序与显隐（`js/lib/dashboard-layout.js`）。
 - 用户输入进入 `innerHTML` 前必须经 `esc()`；口令 SHA-256 加盐，不落明文、不进日志与导出。
 
 ## 架构分工
@@ -32,5 +35,5 @@ alwaysApply: true
 - 六步：规格 → 计划 → 实现 → 验证 → 审查 → 归档，不得跳过。
 - 通道：`trivial` ≤10 行且不改行为；`normal` 改一个特性内部实现；`major` 新增 / 修改 FR、改存储、碰敏感路径。
 - 动手前先用 `npm run change -- "标题" [--channel=normal|major]` 建变更记录。
-- 验收：`npm run verify`（lint + 单测 + 13 项 check）与 `npm run test:e2e`；改过运行时文件必须重跑 E2E。
-- 审查口径见 `docs/review/nexusboard-review.md` 及其三个分册，评审员只判越界。
+- 验收：`npm run verify`（lint → 单测 → `verify:dav` → 14 项 `check`）与 `npm run test:e2e`；改过运行时文件必须重跑 E2E。
+- 审查口径见 `docs/review/nexusboard-review.md` 总纲及 01～05 五份分册，评审员只判越界。

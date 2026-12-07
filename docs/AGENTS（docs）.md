@@ -1,7 +1,7 @@
 # AGENTS（docs）.md — docs/ 目录规则
 
 > 适用目录：`D:/NexusBoard/docs/`
-> 适用文件：需求与计划文档（`SRS.md`、`DEVELOPMENT-PLAN.md`）、流程文档（`PROCESS.md`、`traceability.md`、`decisions.md`）、规格（`specs/`）、变更记录（`changes/`）、审查规范（`review/` 总纲与三份分册），以及测试产物（`e2e-results.json`、`e2e/` 截图）
+> 适用文件：需求与计划文档（`SRS.md`、`DEVELOPMENT-PLAN.md`）、流程文档（`PROCESS.md`、`traceability.md`、`decisions.md`）、规格（`specs/`）、变更记录（`changes/`）、审查规范（`review/` 总纲与五份分册 `01`～`05`），以及测试产物（`e2e-results.json`、`e2e/` 截图）
 > 配套：先读根目录 `AGENTS.md`；冲突时用户当面指令 > 本文件 > 根文件硬性约束。
 
 ## 1. 职责范围

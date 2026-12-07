@@ -35,13 +35,13 @@
   - `docs/`：流程与规格——`SRS.md`（需求规格）、`DEVELOPMENT-PLAN.md`（开发计划）、`PROCESS.md`（标准流程）、`specs/`（三十五份规格与 AC）、`traceability.md`（FR→AC→用例→代码）、`changes/`（变更记录）、`decisions.md`（决策）、`ARCHITECTURE.md`（分层与选型）、`review/`（审查规范总纲与五份分册，含 `04-security-selfcheck.md` 代码库安全自查与 `05-expansion-assessment.md` 扩充评估）、`e2e-results.json` 与 `e2e/`（测试报告与截图）。本目录只放文档与测试产物，不放静态样例页与草稿。
   - `.codebuddy/`：项目级 CodeBuddy 规则（`rules/*.mdc`），自动加载零依赖、状态唯一、XSS 转义、规格驱动流程等硬约束，口径与根文件一致。
   - `.github/workflows/`：CI 闸门。`verify.yml` 跑 `lint` → 单测 → `check`，另加 gitleaks 扫历史与 semgrep（只阻断 ERROR 级）。E2E 需要本机 Edge，不进 CI，仍由提交前本地执行。
-- 代码规模：约 5.4 万行（`.js` / `.mjs` / `.css` / `.html`，不含 `docs/`），**以 `npm run check` 第 2 项输出为准，不在文档里手抄数字**。其中测试脚本与单测 `src/tests/` 约 1.6 万行、纯逻辑层 `js/lib/`（含 `import/`、`query/` 子模块）约 1 万行、`src/features/` 约 6,300 行、界面控制器 `js/app.js` 约 6,270 行、`src/components/` 约 3,935 行、`scripts/` 约 4,100 行、样式约 2,560 行、`src/utils/` 约 2,400 行、`src/data/` 约 1,140 行、页面结构约 945 行，其余为结构占位模块（文件头必须含「占位」或 `@placeholder`，由 `check` 校验）。
+- 代码规模：约 5.5 万行（`.js` / `.mjs` / `.css` / `.html`，不含 `docs/`），**以 `npm run check` 第 2 项输出为准，不在文档里手抄数字**。口径与 `check` 一致（每个文件按 `split("\n")` 计行，末尾换行也算一行；`wc -l` 会少算「文件数」那么多行）。其中测试脚本与单测 `src/tests/` 约 1.6 万行、纯逻辑层 `js/lib/`（含 `import/`、`query/` 子模块）约 1 万行、`src/features/` 约 6,300 行、界面控制器 `js/app.js` 约 6,270 行、`src/components/` 约 3,935 行、`scripts/` 约 4,100 行、样式约 2,560 行、`src/utils/` 约 2,400 行、`src/data/` 约 1,140 行、页面结构约 945 行，其余为结构占位模块（文件头必须含「占位」或 `@placeholder`，由 `check` 校验）。
 
 ## 2. 标准流程（改任何东西之前先看这一节）
 
 全项目的统一做法写在 `docs/PROCESS.md`，这里只列必须记住的部分：
 
-- **六步**：规格 → 计划 → 实现 → 验证 → 审查 → 归档。规格是 `docs/specs/SPEC-*.md` 里的 AC 条目；计划与结果写在 `docs/changes/` 的变更记录里；验证是 `npm run verify`；审查按 `docs/review/nexusboard-review.md` 总纲及其三份分册；归档是把实际结果补进变更记录、把 `docs/traceability.md` 的状态改成实际状态。
+- **六步**：规格 → 计划 → 实现 → 验证 → 审查 → 归档。规格是 `docs/specs/SPEC-*.md` 里的 AC 条目；计划与结果写在 `docs/changes/` 的变更记录里；验证是 `npm run verify`；审查按 `docs/review/nexusboard-review.md` 总纲及其五份分册（01 风险与闸门、02 人工清单、03 越界与输出、04 安全自查、05 扩充评估）；归档是把实际结果补进变更记录、把 `docs/traceability.md` 的状态改成实际状态。
 - **三条通道**：`trivial`（≤10 行、不改行为与契约）只跑验证；`normal`（改一个特性的内部实现）加计划、审查与一页记录；`major`（新增/修改 FR、改存储结构、碰敏感路径）六步全走。判断不了就往上一档选。
 - **敏感路径**：`js/app.js` 的状态与持久化、账号与密码、数据源适配层；`index.html` 的资源引用与版本串；`css/style.css` 的断点与弹窗布局。碰到即至少 `normal`。
 - **动手前**：`npm run change -- "变更标题" --channel=major` 生成变更记录骨架，先填「为什么」与「改什么」，再改代码。
@@ -134,7 +134,7 @@
 
 ## 8. 边界
 - 流程口径见 `docs/PROCESS.md`：六步六闸门，`trivial` / `normal` / `major` 三条通道，中间任何一步不得跳过；跳过的判定由 `npm run check` 的第 9～12 项机器执行。
-- 审查口径见 `docs/review/nexusboard-review.md` 总纲及 `01-risk-and-gates.md`、`02-manual-checklist.md`、`03-boundary-and-output.md` 三份分册：先按改动规模与敏感路径定级，机器能查的不靠眼看，只报可复现或明确违规的问题；改动越界比写错更严重。
+- 审查口径见 `docs/review/nexusboard-review.md` 总纲及其五份分册：`01-risk-and-gates.md`（风险分级与机器闸门）、`02-manual-checklist.md`（人工检查清单）、`03-boundary-and-output.md`（越界判定与输出格式）、`04-security-selfcheck.md`（碰安全边界时读的安全自查）、`05-expansion-assessment.md`（评估「要不要扩」时读的扩充评估）。先按改动规模与敏感路径定级，机器能查的不靠眼看，只报可复现或明确违规的问题；改动越界比写错更严重。
 - 新增数据源走项目级技能 `.workbuddy/skills/nexusboard-datasource/SKILL.md`，五处同步缺一不可。
 - 不引入框架、构建工具、CDN，不内置服务端实现；数据库接入只通过浏览器 `fetch` 调用外部 REST / Supabase / Firebase 接口。
 - 数据源凭据（Token、Anon Key）仅保存在本机 `localStorage`，不得写入代码、日志或导出文件；界面需明示这一点。

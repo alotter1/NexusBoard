@@ -1,19 +1,25 @@
 # AGENTS（src-tests）.md — src/tests/ 目录规则
 
 > 适用目录：`D:/NexusBoard/src/tests/`
-> 适用文件：`e2e-run.mjs`（真实端到端测试脚本）、`lib-query.test.mjs` / `lib-core.test.mjs` / `lib-features.test.mjs` / `lib-import.test.mjs` / `lib-views.test.mjs`（纯逻辑单测）、14 个 `*.test.js` 占位模块（`e2e.test.js`、`dragDrop.test.js`、`dashboard.test.js` 等）、`check-syntax.js`、`run-all.js`
+> 适用文件：`e2e-run.mjs`（真实端到端脚本）、`mock-mysql.mjs`（E2E 用的假 MySQL 服务端，真发握手包）、128 个 `lib-*.test.mjs` 纯逻辑单测（按族命名：`lib-features-*` 35、`lib-components-*` 22、`lib-utils-*` 15、`lib-ext-*` 12、`lib-data-*` 10、`lib-deep-*` 4，其余 30 个一模块一文件，含 `lib-approval` / `lib-export-xlsx` / `lib-dashboard-layout` / `lib-risk-register` / `lib-core-runtime`）、`db-api.test.mjs` 与 `mysql-protocol.test.mjs`（协议层）。历史上的 14 个 `*.test.js` 占位模块、`check-syntax.js`、`run-all.js` 已全部删除，不要按旧清单去找。
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
 
 ## 1. 职责范围
 - **真实回归**：`e2e-run.mjs` 是唯一承担端到端断言的脚本。它自启 Node 静态服务与无头 Edge，通过 Chrome DevTools Protocol 操作真实 DOM，断言 DOM 状态与 `localStorage` 落库结果。
 - **纯逻辑单测**：各 `lib-*.test.mjs` 用 Node 内置 `node --test` 直接 `import` `js/lib/` 下的模块，不启浏览器、不碰 DOM，毫秒级完成。凡是「输入 → 输出」的判定都优先在这里证明，E2E 只负责证明「界面接上了」。
-- **历史遗留已清理**：`*.test.js`（12 个只导出 `xxx_example` / `xxx_map` 的空壳）、`check-syntax.js`、`run-all.js` 已全部删除。它们不参与任何闸门：那 12 个文件被 `test-unit.mjs` 明确排除，`run-all.js` 的 `runAll()` 固定返回 `{ passed: 1, failed: 0 }`——那是假结果。排查时不要再去找这些文件。
+- **历史遗留已清理**：14 个 `*.test.js` 占位模块（其中 12 个只导出 `xxx_example` / `xxx_map` 空壳）、`check-syntax.js`、`run-all.js` 已全部删除。它们不参与任何闸门：那批 `.test.js` 被 `test-unit.mjs` 明确排除，`run-all.js` 的 `runAll()` 固定返回 `{ passed: 1, failed: 0 }`——那是假结果。排查时不要再去找这些文件。
 - 新增用例前先在 `docs/specs/` 里找到它证明的那条 AC，编号回填到 AC 表格与 `docs/traceability.md`；用例编号连续递增，不复用。
-- 当前真实覆盖：**137** 个端到端用例（登录校验、旧账号库兼容与演示账号自愈、任务 CRUD、项目与列管理、编辑与拖拽完成联动、筛选、十视图、图表、主题持久化、归档恢复、损坏导入、XSS、快捷键、取消确认不回滚、控制台异常、IndexedDB 与 REST 数据源切换、查询表达式、甘特与关键路径、自动化规则、自定义字段、流转硬校验、工时与周报、@提及通知、项目体检、撤销重做、Markdown 安全渲染、审计、文档导入四步向导、任务列表与弹窗可访问性、保存视图与筛选记忆、保存视图的 REST / IndexedDB 往返与筛选隔离、侧栏按钮点击反馈、视觉入场动效的挂类与自清、仪表盘数字补间与图表揭开及减少动效降级、圆环重画与侧栏溢出、仪表盘下钻、MySQL 接入向导与写操作闸门、数据自动排序与结果翻页、同级盒子收起、甘特依赖分通道与时间线美化、交互层（按下缩放 / 卡片与项目键盘路径与焦点回填 / 提示条悬停暂停）），全部通过；另有 **2235** 条单测（工具链规则含 `esc-html` 转义闸门、一致性校验、重复任务、ICS 导出、快照差异、导入层、保存视图、下钻、SQL 与向导、排序与翻页、甘特依赖路由、MySQL 协议、HTTP 数据库接口，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库；条数以 `npm run test:unit` 输出为准，不在文档里逐项登记）。
+- 当前真实覆盖：**137** 个端到端用例，全部通过，按主题分五段：
+  - **基础交互与视图（TC-E01～TC-E62）**：登录校验、旧账号库兼容与演示账号自愈、任务 CRUD、项目与列管理、编辑与拖拽完成联动、筛选、十视图、图表、主题持久化、归档恢复、损坏导入、XSS、快捷键、取消确认不回滚、控制台异常、IndexedDB 与 REST 数据源切换、文件上传四步向导、任务列表与弹窗可访问性。
+  - **动效与仪表盘（TC-E63～TC-E66）**：视觉入场错峰与自清、数字补间与图表揭开、`prefers-reduced-motion` 降级、圆环重画与侧栏溢出、仪表盘下钻。
+  - **数据接入与整理（TC-E67～TC-E75）**：MySQL 傻瓜式接入与写操作闸门、数据自动排序与结果翻页、同级盒子收起、甘特依赖分通道与时间线美化、重复规则 / ICS 导出 / 覆盖前差异预览。
+  - **工具实验室（TC-E76～TC-E130）**：第 7 个页签与 10 个工具芯片、填入示例 / 清空 / 全部自检、关闭重开状态保持、XSS 转义、结果有效性、幂等与芯片合法性、键盘可达与只读结果区、CSS 第 19～22 节生效、跨页签往返。
+  - **收尾七条（TC-E131～TC-E137）**：审批流（提交 / 驳回需理由 / 重提 / 通过）、XLSX 导出、仪表盘布局（隐藏 / 快照 / 重置）、PWA 注册、WebDAV 代理（协议 / 错误提示 / 「测试连接」probe 链路）、大任务量分批与风险卡、交互层（按下缩放 / 卡片与项目键盘路径与焦点回填 / 提示条悬停暂停）。
+- 另有 **2235** 条单测（`node --test`）：工具链规则含 `esc-html` 转义闸门、一致性校验、重复任务、ICS 导出、快照差异、导入层、保存视图、下钻、SQL 与向导、排序与翻页、甘特依赖路由、MySQL 协议、HTTP 数据库接口，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库；条数以 `npm run test:unit` 输出为准，不在文档里逐项登记。
 
 ## 2. 端到端脚本约定
 - 执行命令：`node src/tests/e2e-run.mjs`（项目根目录）；可用 `E2E_PORT` / `E2E_CDP` 环境变量避开端口冲突。
-- 产物固定：`docs/e2e-results.json`（逐项结果与异常记录）、`docs/e2e/` 下 21 张截图。重跑会覆盖，勿手工编辑。
+- 产物固定：`docs/e2e-results.json`（逐项结果与异常记录）、`docs/e2e/` 下 24 张截图。重跑会覆盖，勿手工编辑。
 - 新增用例继续 `TC-E` 编号，写清「操作 → 断言」；断言应同时覆盖界面表现与持久化数据，避免只查 DOM。
 - 依赖约束：只用 Node 内置模块与浏览器原生 API，不引入 Playwright、Jest 等第三方依赖；浏览器缺失时明确报错退出。
 - 脚本必须自清理：结束关闭浏览器与静态服务，删除临时用户配置目录；截图前清空 Toast，避免遮挡。

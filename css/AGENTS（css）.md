@@ -7,6 +7,7 @@
 ## 1. 职责范围
 - `style.css` 是项目唯一有效样式文件，禁止擅自拆分为未落地的新文件。
 - 样式按「主题变量 → 基础 → 侧边栏 → 顶栏 → 看板 → 仪表盘 → 时间线 → 归档 → 弹窗与提示 → 响应式 → 扩展区（第 12 节）→ 文档导入（第 13 节）→ 任务列表（第 14 节）」分区组织。第 12 节集中放规模扩建新增的样式：查询提示、通知面板、甘特、自定义字段、计时与工时、扩展中心、规则 / 字段 / 体检 / 审计 / 周报、Markdown 正文；第 13 节放识图建计划的四步向导、拖拽区、扫描卡片、草稿表与完成页；第 14 节放任务列表的表头吸顶、单元格扁平控件、列宽与断点隐藏规则；第 15 节放质感与动效：环境光、扫光、入场错峰、拖拽落点光环、进度条高光、统计卡描边、Toast 倒计时与减少动效兜底。
+- 第 16～26 节是后续扩展区，一律往后编号：第 16 节仪表盘下钻、第 17 节 MySQL 接入、第 18 节自动排序 / 结果翻页 / 同级盒子等高与收起、第 19～22 节工具实验室（布局与工具选择 / 输入与只读结果 / 主题与断点与动效克制 / 键盘可达与打印）、第 23 节审批徽标、第 24 节打印出纸、第 25 节仪表盘布局与风险卡、第 26 节看板分批展开。新增区块继续往后编号，不回头插队。
 - 不引入外部字体、图标库、CSS 框架或 CDN；图标使用内联 SVG 或字符。
 
 ## 2. 主题与颜色
@@ -27,6 +28,9 @@
   - 文档导入新增：`#view-import`、`#importSteps`、`.import-pane`、`#importDrop`、`.dropzone`、`#importPlanFile`、`#importPaste`、`#btnImportPaste`、`#importScan`、`#importScanNote`、`.scan-item`、`.kind-chip`、`.scan-badge`、`#importTitle`、`#importTarget`、`#importCount`、`#btnImportAddPhase`、`#importDraft`、`.draft-phase`、`.draft-phase-name`、`.draft-table`、`.draft-add`、`#importDone`、`#btnImportBack`、`#btnImportNext`、`#importStatus`
   - 规模扩建新增：`#queryHint`、`.search-wrap`；`#btnNotif`、`#notifBadge`、`#notifPanel`、`#notifList`、`#btnNotifRead`、`.notif-item`；`#view-gantt`、`#ganttWrap`、`#ganttCritical`、`#ganttZoom`、`#ganttHint`、`.gantt-svg`、`.gantt-bar`、`.gantt-dep`、`.gantt-row`；`#customFieldsWrap`、`#customFieldsBox`、`.cf-chip`；`#taskWorklog`、`#timerDisplay`、`#btnTimer`、`#fWorkMinutes`、`#fWorkNote`、`#btnAddWork`、`#worklogList`、`#worklogTotal`；`#btnHub`、`#hubModal`、`#hubTabs`、`#hubBody`、`#btnHubClose`、`.hub-*`、`.rule-*`、`.field-*`、`.workflow-*`、`.health-*`、`.audit-*`、`.report-preview`、`.thread-text`
   - 下钻、筛选与数据库新增：`#view-db`、`.db-grid`、`.db-panel`、`.db-result`、`.db-result-bar`、`.db-th-sort`、`#filterChip`、`#filterChipText`、`#drillPanel`、`#drillTitle`、`#drillClose`、`#drillList`、`#drillCsv`、`#drillDone`、`.drill-task`
+  - 审批与工具实验室新增（第 19～23 节）：实验室 `.lab-section`、`.lab-chips`、`.lab-chip`（`.active`）、`.lab-hint`、`.lab-label`、`.lab-row`、`.lab-key`、`.lab-val`、`.lab-result`、`.lab-error`、`.lab-placeholder`、`#labChips`、`#labInput`；审批 `.task-approval`、`#taskApproval`、`#taskApprovalState`、`#fApprovalAction`、`#fApprovalNote`、`#taskApprovalHint`、`.ap-chip`（`muted` / `warn` / `ok` / `bad` 四态）、`.ap-row`、`.ap-hint`
+  - 布局、风险与分批展开新增（第 25～26 节）：`.head-actions`、`#btnDashLayout`、`#btnDashReset`、`.chart-card.layout-editing`、`.card-tools`、`.hidden-cards`、`.hidden-list`、`.hidden-chip`、`#riskList`、`#riskCount`、`#riskNote`、`.risk-item`、`.risk-level`、`.risk-badge`、`.risk-kind`、`.risk-body`、`.risk-empty`、`.column-more`
+  - XLSX 导出按钮 `#btnExportXlsx`（顶栏图标按钮，走 `.icon-btn` 与 `.topbar-tools` 的既有规则，不另加样式）
 - 数据源面板：`.ds-types` 使用 `auto-fit` 自适应列宽；`.ds-type.active` 用主色描边与浅底；`.ds-status` 通过 `data-kind` 区分 ok / warn / error；`#dsBadge` 通过 `data-state` 区分已就绪 / 同步中 / 异常。
 - `index.html` 引用本文件时带版本查询串（如 `style.css?v=20261202b`）；修改样式后必须递增该串，避免浏览器缓存旧样式。
 - `[hidden] { display: none !important; }` 必须保留；登录覆盖层 `#authOverlay` 与弹窗依赖它控制显隐。
@@ -79,7 +83,7 @@
 
 - 新增 SVG 画布（如以后加路线图、网络图）时，**必须**在 E2E 里断言 `getBoundingClientRect()` 的真实宽高，而不是只断言元素存在——只断言存在的话，18×18 也能通过。
 - 覆盖全局规则时写在组件自己的选择器里（`.gantt-svg`），不要去改全局 `svg`，否则会连带影响所有图标。
-- 新增区块的样式一律追加到对应分区末尾（当前是第 18 节），不要插回前面几节，避免分区语义混乱与合并冲突。
-- 第 23～26 节是后来追加的四段，编号接在扩展区之后：23 审批徽标、24 打印出纸、25 仪表盘布局与风险卡、26 看板分批展开。追加一律往后编号，不与扩展区的 11～22 撞号。
+- 新增区块的样式一律追加到对应分区末尾（当前是第 26 节），不要插回前面几节，避免分区语义混乱与合并冲突。
+- 第 23～26 节的分区定位见第 1 节（23 审批徽标、24 打印出纸、25 仪表盘布局与风险卡、26 看板分批展开）。追加一律往后编号，不与扩展区的第 11～22 节撞号。
 - 第 13 节的 `.import-pane[hidden]` 是显式兜底：基础区已有 `[hidden] { display:none !important }`，但自定义了 `display:grid` 的容器仍建议自证一次，避免以后有人移除全局规则时集体显形。
 - **局部控件要压过全局表单样式时，必须靠特异性而不是靠书写顺序**：全局有 `select, input[type="text"], input[type="number"] …`（特异性 0,1,1），表格里的扁平控件 `.cell-input`（0,1,0）压不住，结果部分列凭空多出边框与底色。正确写法是 `.list-table .cell-input`（0,2,0），并在注释里写明冲突来源。判断方法：`onList` 之类的「无边框控件」出现在表单页面里时，先 grep 全局 `input[type=` 规则。
