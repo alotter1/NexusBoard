@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scanSecrets, isMarkedPlaceholder, lintText, countCodeLines, scanInnerHtml } from "./rules.mjs";
+import { scanSecrets, isMarkedPlaceholder, lintText, countCodeLines, scanInnerHtml, scanPureApi, scanImports } from "./rules.mjs";
 
 test("scanSecrets 认出常见密钥形状", () => {
   assert.deepEqual(scanSecrets('const k = "sk-abcdefghijklmnopqrstuvwxyz";'), ["OpenAI 风格密钥"]);
@@ -77,4 +77,26 @@ test("scanInnerHtml 逐行定位，多行模板也能报", () => {
 test("lintText 把未转义插值当错误报出", () => {
   const issues = lintText("el.innerHTML = `<b>${task.title}</b>`;\n");
   assert.equal(issues[0].rule, "esc-html");
+});
+
+test("scanPureApi 抓到宿主 API，放过注释与同名字符串", () => {
+  assert.deepEqual(scanPureApi('const el = document.querySelector("#x");\n').map((h) => h.token), ["document"]);
+  assert.deepEqual(scanPureApi("localStorage.setItem('k', 'v');\n").map((h) => h.token), ["localStorage"]);
+  assert.deepEqual(scanPureApi("fetch('/x').then(() => 1);\n").map((h) => h.token), []);
+  assert.deepEqual(scanPureApi("// document.getElementById 只是注释\n"), []);
+  assert.deepEqual(scanPureApi('const s = "word/document.xml";\n'), []);
+  assert.deepEqual(scanPureApi("export function movingAverage(a, window) { return window; }\n"), []);
+});
+
+test("scanPureApi 逐行定位", () => {
+  const code = "const a = 1;\nconst b = 2;\nwindow.alert(a + b);\n";
+  assert.deepEqual(scanPureApi(code), [{ line: 3, token: "window" }]);
+});
+
+test("scanImports 抓 import 与 export … from，跳过注释", () => {
+  assert.deepEqual(scanImports('import { a } from "./a.js";\n').map((h) => h.spec), ["./a.js"]);
+  assert.deepEqual(scanImports('export { b } from "../b.js";\n').map((h) => h.spec), ["../b.js"]);
+  assert.deepEqual(scanImports('import "./side.js";\n').map((h) => h.spec), ["./side.js"]);
+  assert.deepEqual(scanImports("// import { c } from \"../app.js\";\n"), []);
+  assert.deepEqual(scanImports('const s = "import x from y";\n'), []);
 });

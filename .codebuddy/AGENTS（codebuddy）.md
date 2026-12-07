@@ -1,5 +1,8 @@
 # AGENTS（codebuddy）.md — .codebuddy/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/.codebuddy/`
 > 适用文件：`rules/*.mdc` 等项目级 CodeBuddy 规则
 > 配套：先读根目录 `AGENTS.md`；本目录只放代理配置，不放运行时代码与业务文档。
@@ -25,3 +28,10 @@
 
 - 检查规则引用的路径是否真实存在：`docs/review/*.md`、`docs/PROCESS.md`、`docs/SRS.md`。
 - `npm run check` 的第 3 项校验本目录 AGENTS 文件存在；规则文件内容由人工评审确认与根规约一致。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 根 `AGENTS.md` 改了硬约束，是否同步 `rules/nexusboard.mdc`
+- [ ] 新增 `.mdc` 是否带 `description` / `globs` / `alwaysApply` 三个字段
+- [ ] 新规则是否已进本文件第 2 节清单
+- [ ] 规则是否只是摘要，没有另立一套口径

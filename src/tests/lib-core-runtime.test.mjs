@@ -14,6 +14,7 @@ import { join } from "node:path";
 
 import {
   STORAGE_KEY,
+  KEYS,
   readSnapshot,
   writeSnapshot,
   clearSnapshot,
@@ -36,10 +37,9 @@ function memStore(initial = {}) {
   };
 }
 
-test("storage：键名与 js/app.js 的 STORE_KEY 一致", () => {
-  const m = APP_SRC.match(/const STORE_KEY\s*=\s*"([^"]+)"/);
-  assert.ok(m, "js/app.js 里应能解析出 STORE_KEY");
-  assert.equal(STORAGE_KEY, m[1], `两处键名不一致：core=${STORAGE_KEY} app=${m[1]}`);
+test("storage：js/app.js 只引用 KEYS，不自己写键名", () => {
+  assert.match(APP_SRC, /const STORE_KEY\s*=\s*KEYS\.state;/, "app.js 应写成 const STORE_KEY = KEYS.state");
+  assert.doesNotMatch(APP_SRC, /"nexusboard\.v\d+"/, "app.js 不应出现键名或快照键字面量，一律从 KEYS 取");
 });
 
 test("storage：全仓快照键只允许一种写法（升版本时不会只改一半）", () => {
@@ -59,18 +59,22 @@ test("storage：全仓快照键只允许一种写法（升版本时不会只改�
   }
   assert.ok(files.length > 50, `扫描范围异常，只找到 ${files.length} 个文件`);
 
-  const found = new Map();
+  const offenders = [];
+  const literals = new Set();
   for (const f of files) {
-    for (const m of readFileSync(f, "utf8").matchAll(/["'](nexusboard\.v\d+)["']/g)) {
-      if (!found.has(m[1])) found.set(m[1], []);
-      const where = found.get(m[1]);
-      if (where.length < 3) where.push(f);
+    const rel = f.replace(/\\/g, "/");
+    // 测试与工具脚本里的键名是「故意写死」的夹具：写活了就测不到键被换掉
+    if (rel.includes("src/tests/") || /\.test\.mjs$/.test(rel) || rel.startsWith("scripts/")) continue;
+    for (const m of readFileSync(f, "utf8").matchAll(/["'](nexusboard\.[a-z0-9.-]+)["']/g)) {
+      literals.add(m[1]);
+      if (rel !== "src/utils/storage-keys.js") offenders.push(`${rel}: ${m[1]}`);
     }
   }
+  assert.deepEqual(offenders, [], `键名字面量只允许出现在 src/utils/storage-keys.js：${offenders.join(" | ")}`);
   assert.deepEqual(
-    [...found.keys()],
-    [STORAGE_KEY],
-    `全仓出现多个快照键版本，会导致读不到对方写的数据：${[...found.entries()].map(([k, v]) => `${k} in ${v.join(", ")}`).join(" | ")}`
+    [...literals].sort(),
+    Object.values(KEYS).sort(),
+    "storage-keys.js 里的键与 KEYS 声明不一致"
   );
 });
 

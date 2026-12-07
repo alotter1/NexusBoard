@@ -28,6 +28,48 @@ const PROFILE = path.join(os.tmpdir(), `nexusboard-e2e-${process.pid}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pad = (s, n) => String(s).padEnd(n, " ");
 
+/* ---------- 选择性运行（只给调试用，不产出交付物） ----------
+   全量 137 条一份跑完要好几分钟，改一条用例时没必要等。三种用法：
+     node src/tests/e2e-run.mjs --list                 列出编号与标题，不启动浏览器
+     node src/tests/e2e-run.mjs --only "TC-E13*,TC-E18" 只跑匹配项
+     node src/tests/e2e-run.mjs --from TC-E63          从该条跑到末尾
+   E01–E05（登录与种子）永远作为前置跑：跳过它们，后面的用例都建在空状态上，
+   失败原因会是「状态没建起来」而不是用例本身的问题。选择性运行不写
+   docs/e2e-results.json、不落截图——那份报告是 check 第 10 项判断「用例是否存在」
+   的依据，被一份残缺结果覆盖，闸门会集体报错。 */
+const argv = process.argv.slice(2);
+function flagValue(name) {
+  const at = argv.indexOf(`--${name}`);
+  if (at >= 0 && argv[at + 1] && !argv[at + 1].startsWith("--")) return argv[at + 1];
+  const eq = argv.find((a) => a.startsWith(`--${name}=`));
+  return eq ? eq.slice(name.length + 3) : "";
+}
+const ONLY = flagValue("only");
+const FROM = flagValue("from");
+const FILTERED = Boolean(ONLY || FROM);
+const PRELUDE = ["TC-E01", "TC-E02", "TC-E03", "TC-E04", "TC-E05"];
+const idNumber = (id) => Number(String(id).replace(/\D/g, ""));
+
+function selected(id) {
+  if (!FILTERED) return true;
+  if (PRELUDE.includes(id)) return true;
+  if (ONLY) {
+    return ONLY.split(",").map((s) => s.trim()).filter(Boolean).some((p) => {
+      const re = `^${p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`;
+      return new RegExp(re).test(id);
+    });
+  }
+  return idNumber(id) >= idNumber(FROM);
+}
+
+if (argv.includes("--list")) {
+  const src = fs.readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const list = [...src.matchAll(/await step\("(TC-E\d+)", "([^"]+)"/g)];
+  for (const m of list) console.log(`${pad(m[1], 8)} ${m[2]}`);
+  console.log(`\n共 ${list.length} 条。--only "TC-E13*,TC-E18" 只跑匹配项（仍带 E01–E05 前置）；--from TC-E63 从该条跑到末尾。`);
+  process.exit(0);
+}
+
 /* ---------- 静态服务 ---------- */
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -241,6 +283,7 @@ class CDP {
   }
 
   async shot(name) {
+    if (FILTERED) return;      // 选择性运行不落截图：只跑几条时截图是残缺的，会误导评审
     // 清掉测试过程中堆叠的 Toast，避免遮挡被截取的区域
     await this.eval(`document.getElementById('toastBox')?.replaceChildren()`).catch(() => {});
     await sleep(120);
@@ -283,11 +326,16 @@ function ok(condition, message) {
 }
 
 const results = [];
+let skipped = 0;
 let mockDbHandle = null;
 function mockDbQueriesCount() {
   return mockDbHandle ? mockDbHandle.queries.length : -1;
 }
 async function step(id, title, fn) {
+  if (!selected(id)) {
+    skipped += 1;
+    return;
+  }
   const started = Date.now();
   try {
     const detail = await fn();
@@ -3585,12 +3633,27 @@ async function main() {
       await ev(`document.querySelector('[data-view="board"]').click()`);
       await sleep(400);
 
+      // 入场动画（.board-anim，900ms）期间，transform 由 keyframes 接管，:active 的
+      // scale 会被压住——采样早了就会读到动画中途的 translateY，误判成「没有按下反馈」。
+      // 所以先等这一批卡片动画结束（最多 1.2s），再去按。
+      for (let i = 0; i < 24; i += 1) {
+        const running = await ev(`document.querySelector('#board .card')?.getAnimations().length || 0`);
+        if (!running) break;
+        await sleep(50);
+      }
+
       // ① 按下反馈：用真实鼠标按下，读 :active 期间的计算样式（不是加个类名自证）
       const pt = JSON.parse(await ev(`(()=>{const r=document.querySelector('#board .card').getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+Math.min(18,r.height/2))})})()`));
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: pt.x, y: pt.y, buttons: 0 });
+      await sleep(60);          // 悬停抬升是 180ms 过渡，先让它走到位，免得和按下过渡叠在一起
       await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: pt.x, y: pt.y, button: "left", buttons: 1, clickCount: 1 });
-      await sleep(90);
-      const press = JSON.parse(await ev(`(()=>{const c=document.querySelector('#board .card');return JSON.stringify({t:getComputedStyle(c).transform,active:c.matches(':active'),hover:c.matches(':hover')})})()`));
+      // 按下后的过渡同样有 120ms，采样等它走完再读：读到中途的插值会误报
+      let press = null;
+      for (let i = 0; i < 8; i += 1) {
+        await sleep(40);
+        press = JSON.parse(await ev(`(()=>{const c=document.querySelector('#board .card');return JSON.stringify({t:getComputedStyle(c).transform,active:c.matches(':active'),hover:c.matches(':hover')})})()`));
+        if (/matrix\(0\.9/.test(press.t)) break;
+      }
       const pressed = press.t;
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: pt.x, y: pt.y, button: "left", buttons: 0, clickCount: 1 });
       await sleep(120);
@@ -3678,8 +3741,12 @@ async function main() {
       consoleErrors: cdp.consoleErrors,
       cases: results,
     };
-    await fsp.writeFile(path.join(ROOT, "docs", "e2e-results.json"), JSON.stringify(summary, null, 2), "utf-8");
-    console.log(`\n结果：${summary.passed}/${summary.total} 通过，报告 docs/e2e-results.json`);
+    if (FILTERED) {
+      console.log(`\n结果（选择性运行，已跳过 ${skipped} 条）：${summary.passed}/${summary.total} 通过；未写入 docs/e2e-results.json，未落截图`);
+    } else {
+      await fsp.writeFile(path.join(ROOT, "docs", "e2e-results.json"), JSON.stringify(summary, null, 2), "utf-8");
+      console.log(`\n结果：${summary.passed}/${summary.total} 通过，报告 docs/e2e-results.json`);
+    }
     cdp.close();
     killBrowserTree(child);
     server.close();

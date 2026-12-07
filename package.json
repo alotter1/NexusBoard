@@ -15,6 +15,9 @@
     "verify:dav": "node scripts/verify-dav.mjs",
     "doctor": "node scripts/doctor.mjs",
     "verify:mysql": "node scripts/verify-mysql.mjs",
-    "change": "node scripts/new-change.mjs"
+    "change": "node scripts/new-change.mjs",
+    "bench": "node scripts/bench-render.mjs",
+    "bench:colors": "node scripts/color-baseline.mjs",
+    "check:colors": "node scripts/color-baseline.mjs --update"
   }
 }

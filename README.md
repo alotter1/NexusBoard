@@ -37,16 +37,16 @@
 改完代码先跑这一条，任何一项失败即非零退出：
 
 ```bash
-npm run verify      # lint → 2,235 条单测 → 22 项 WebDAV 链路 → check 14 项，约 40 秒
+npm run verify      # lint → 2,242 条单测 → 22 项 WebDAV 链路 → check 15 项，约 40 秒
 ```
 
 | 命令 | 查什么 |
 |---|---|
 | `npm run lint` | 零依赖静态规则：`var`、`console.log`、松等号、制表符、行尾空白、疑似密钥、未转义 `innerHTML` |
-| `npm run test:unit` | 纯逻辑与协议层单测（`node --test`），2,235 条 |
+| `npm run test:unit` | 纯逻辑与协议层单测（`node --test`），2,242 条 |
 | `npm run verify:dav` | 自带 RFC 4918 子集 DAV 服务端 + 真实 `serve.mjs` 代理，22 项读写全链路 |
 | `npm run test:e2e` | 真实端到端（无头 Edge + CDP），137 条，报告写 `docs/e2e-results.json` |
-| `npm run check` | 14 项一致性：语法、代码规模、AGENTS 齐全、占位标注、版本串、零外链、无密钥、E2E 新鲜度、规格完整、矩阵完整、变更格式、启动器契约、AGENTS 与实现一致、HTML 结构 |
+| `npm run check` | 15 项一致性：语法、代码规模、AGENTS 齐全 / 命名、占位标注、版本串、零外链、无密钥、E2E 新鲜度、规格完整、矩阵完整、变更格式、启动器契约、AGENTS 与实现一致、代码规约（键名 / 颜色基线）、HTML 结构 |
 | `npm run doctor` | 环境自检：运行时、端口占用、浏览器可用性 |
 
 ## 目录结构

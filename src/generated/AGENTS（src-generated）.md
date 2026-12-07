@@ -1,5 +1,8 @@
 # AGENTS（src-generated）.md — src/generated/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/generated/`
 > 适用文件：`scale.js`（精简后仅数行，历史规模校准模块，现已停用）
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
@@ -21,3 +24,9 @@
 - `node --check src/generated/scale.js` 必须通过。
 - 全量行数以 `npm run check` 第 2 项输出为准（口径：`.js` / `.mjs` / `.css` / `.html`，不含 `docs/`）。
 - 浏览器功能回归不受本文件影响，入口无需导入它。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 新生成文件是否真实可复用，不是换个名字的桩
+- [ ] 是否同步了本文件说明与根 `AGENTS.md` 的清单
+- [ ] `node --check` 是否通过

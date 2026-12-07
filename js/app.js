@@ -42,11 +42,12 @@ import { describeRule as describeRecurRule, nextOccurrence } from "./lib/recurre
 import { buildTaskIcs } from "./lib/export-ics.js?v=20261203q";
 import { diffSnapshots, summarizeDiff, previewDiff, isDestructive } from "./lib/diff-snapshot.js?v=20261203q";
 import { LAB_TOOLS, runLab, runAllLabs, isLabTool, sampleFor, labClock } from "./lib/labs.js?v=20261203s";
+import { KEYS } from "../src/utils/storage-keys.js?v=20261208a";
 
 /* ---------- 常量 ---------- */
-const STORE_KEY = "nexusboard.v1";
-const ACCOUNT_KEY = "nexusboard.accounts.v1";
-const SESSION_KEY = "nexusboard.session.v1";
+const STORE_KEY = KEYS.state;
+const ACCOUNT_KEY = KEYS.accounts;
+const SESSION_KEY = KEYS.session;
 const DEMO_USER = "admin";
 const DEMO_PASSWORD = "Nexus@2026";
 const DEMO_SALT = "nexusboard-demo-salt";
@@ -189,7 +190,7 @@ function normalizeRemote(j) {
 }
 
 /* ---------- 数据源适配层 ---------- */
-const DS_KEY = "nexusboard.datasource.v1";
+const DS_KEY = KEYS.datasource;
 
 const DS_TYPES = {
   local: { name: "浏览器本地", desc: "localStorage，零配置，离线可用", fields: [] },
@@ -4468,7 +4469,7 @@ document.addEventListener("keydown", (e) => {
  * 四步都在同一个视图里，靠 importState.step 切换；
  * 解析与启发式全部在 js/lib/import/ 里，这里只负责流程、渲染与落库。
  * ============================================================ */
-const IMPORT_DRAFT_KEY = "nexusboard.importdraft.v1";
+const IMPORT_DRAFT_KEY = KEYS.importDraft;
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 const IMPORT_STEPS = ["pick", "scan", "edit", "done"];
 const IMPORT_STEP_LABEL = { pick: "开始识别", scan: "确认草稿", edit: "建立计划", done: "打开看板" };
@@ -5754,8 +5755,8 @@ function bindChartDrill() {
 }
 
 /* ---------- MySQL 接入 ---------- */
-const DB_KEY = "nexusboard.db.v1";
-const DB_SQL_KEY = "nexusboard.db.sql.v1";
+const DB_KEY = KEYS.db;
+const DB_SQL_KEY = KEYS.dbSql;
 let dbRemember = false;
 let dbConfig = { ...DEFAULT_DB_CONFIG };
 let dbFormReady = false;

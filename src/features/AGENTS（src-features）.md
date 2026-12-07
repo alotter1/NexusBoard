@@ -1,5 +1,8 @@
 # AGENTS（src-features）.md — src/features/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/features/`
 > 适用文件：35 个业务模块（`activity.js` 至 `workload.js`；已由结构占位实体化为真实纯函数库，保留 `@placeholder` 标注以通过 check 第 4 项；行数以 `npm run check` 第 2 项为准）
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
@@ -25,3 +28,10 @@
 - 全量 `node --check src/features/*.js` 必须通过。
 - 抽查模块导出：`import('file:///D:/NexusBoard/src/features/analytics.js').then(m=>console.log(m.MODULE_NAME))` 应输出 `analytics`。
 - 代码总行数不以文档为准，一律以 `npm run check` 第 2 项输出为准（各分级文件不重复抄数字）。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 是否纯函数，模块之间没硬编码依赖
+- [ ] 新函数是否补了 `lib-features-*.test.mjs`
+- [ ] 是否没借占位之名实现 SRS 排除项
+- [ ] `node --check src/features/*.js` 是否通过

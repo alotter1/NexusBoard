@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
+import { STORAGE_KEY } from "../src/utils/storage-keys.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 8791;
@@ -107,13 +108,13 @@ async function main() {
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${PORT}/index.html` });
     // 等到本地快照真的写下来了再灌数据：第一次进页面时 localStorage 还可能是空的
     await waitFor("应用启动", async () =>
-      (await cdp.eval("(() => { try { return !!JSON.parse(localStorage.getItem('nexusboard.v1')).projects[0]; } catch { return false; } })()")) === true
+      (await cdp.eval(`(() => { try { return !!JSON.parse(localStorage.getItem('${STORAGE_KEY}')).projects[0]; } catch { return false; } })()`)) === true
     );
 
     console.log("任务数\t渲染+布局(ms)\tDOM 卡片数\t备注");
     for (const n of sizes) {
       const stat = await cdp.eval(`(() => {
-        const KEY = "nexusboard.v1";
+        const KEY = ${JSON.stringify(STORAGE_KEY)};
         const snap = JSON.parse(localStorage.getItem(KEY));
         const proj = snap.projects[0];
         const cols = snap.columns.filter(c => c.projectId === proj.id);

@@ -1,5 +1,8 @@
 # AGENTS（js-lib-import）.md — js/lib/import/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/js/lib/import/`
 > 适用文件：`zip.js`、`detect.js`、`docx.js`、`xlsx.js`、`pptx.js`、`onenote.js`、`draft.js`、`index.js`
 > 配套：先读根目录 `AGENTS.md` 与 `js/lib/AGENTS（js-lib）.md`；冲突时用户当面指令 > 本文件 > 上级文件。
@@ -50,3 +53,10 @@ index.js（唯一出口：parseDocument / mergeDrafts / docSummary）
 - OneNote 的层级与顺序拿不到，只做明文扫描；不要为了「更像识别成功」而伪造阶段结构。
 - Word 嵌套表格按最外层处理；Excel 自定义日期格式按字符串解析。
 - 不解析图片里的文字（无 OCR），不做版式/批注/修订还原。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 新格式是否同时更新 `detect.js` 与 `KIND_META`
+- [ ] 是否限制文件大小与条目数上限
+- [ ] 解析失败是否降级返回，而不是把异常抛到界面
+- [ ] 是否补了导入层单测

@@ -88,7 +88,7 @@ E2E（`src/tests/e2e-run.mjs`）**不进 CI**：它需要本机 Edge 与 CDP，C
 node scripts/lint.mjs        # 含 esc-html，要求 0 个问题
 npm run test:unit            # 含规则单测
 npm run verify:dav           # WebDAV 代理 22 项（真 DAV 服务端 + 真 serve.mjs）
-node scripts/check.mjs       # 14 项
+node scripts/check.mjs       # 15 项
 ```
 
 CI 侧等价于 `gate` job；`secrets` / `sast` 两个 job 只在 GitHub 上跑。

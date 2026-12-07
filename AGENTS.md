@@ -1,5 +1,8 @@
 # AGENTS.md — NexusBoard 根目录规则（总纲）
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 课程：《软件工程》课程设计 · 最后核对：2026-12-07
 > 作业要求：提交项目最终的各级 AGENTS.md（根文件 + 各分级文件）。本套共 17 份，文件名已标注所属目录，避免同批上传时混淆：
 > 1. `AGENTS.md` —— 根目录（本文件，总纲）
@@ -20,6 +23,27 @@
 > 16. `AGENTS（codebuddy）.md` —— `.codebuddy/`
 > 17. `AGENTS（scripts）.md` —— `scripts/`（工具链与服务端红线）
 
+## 0. 名词与指路（先看这一节，能少跳三次文件）
+
+同一批词在 17 份文档里反复出现，先对上口径再读，比逐份猜要快：
+
+| 说法 | 指什么 | 在哪 |
+|---|---|---|
+| 快照 | 存在 `localStorage` 里的整份看板状态（projects / columns / tasks / users / comments / activities） | `js/app.js` · `snapshot()` |
+| 迁移 | 老快照按版本链补齐缺失字段：只补不改、重复执行幂等 | `js/lib/schema.js` · `migrateSnapshot()` |
+| 纯逻辑层 | `js/lib/` 与 `src/utils/`：只收值返回结果，不碰 DOM、不读写存储 | `lint` 的 `lib-dom` / `lib-upward` 规则 |
+| 敏感路径 | 认证、导入解析、SQL 协议、WebDAV 代理、导出边界五类；碰了按 full 级审查 | `docs/review/01-risk-and-gates.md` |
+| trivial / normal / major | 变更通道：只改文档或注释 / 改代码 / 改架构或契约 | `docs/PROCESS.md`；`npm run change -- "…" --channel=normal` |
+| AC / FR / TC-E | 验收标准 / 功能需求 / 端到端用例编号；AC 形如 `AC-07-03`，必须指向 `TC-E` 或 `MANUAL` | `docs/specs/`、`docs/traceability.md` |
+| 台账 N | 跑偏台账第 N 条：现象 → 根因 → 落成的规则，共 80 条 | `docs/decisions.md` 末尾表；`grep '^\| 45 \|' docs/decisions.md` 可直接定位 |
+| 决策 D-xx | 会影响多处代码的决定：背景 / 备选 / 结论 / 何时重看 | `docs/decisions.md` 正文 |
+| 变更 CHG-… | 一次改动的记录：为什么、改了什么、怎么验的 | `docs/changes/` |
+| 规约版本 | 每份 AGENTS 头部的「规约版本 / 更新日期 / 关联变更」 | 各 AGENTS 第 2 行，`check` 第 3 项校验 |
+| 非目标 | 明确不做的十项（云同步、实时协作、原生 App、推送、支付、服务端账号、i18n、附件、定时自动化、第三方框架） | `docs/SRS.md` 第 2.5 节 |
+
+要看「怎么做」翻 `docs/PROCESS.md`，要看「为什么这么定」翻 `docs/decisions.md`，
+要看「改这类文件注意什么」翻对应目录的 AGENTS 末尾「速查清单」。
+
 ## 1. 项目概览
 - 项目名称：NexusBoard，看板式项目管理工作台。
 - 技术栈：原生 HTML / CSS / JavaScript（ES Module），零框架、零构建、零第三方运行时依赖、无 CDN。
@@ -32,7 +56,7 @@
   - `src/main.js`：模块入口，装配 core 模块并加载界面控制器，顺带注册 Service Worker。
   - `src/core/`：状态、存储、事件总线、路由、校验、常量。
   - `src/features/`：业务功能模块；`src/components/`：UI 组件模块；`src/data/`：数据、模式与样本；`src/utils/`：通用工具；`src/tests/`：占位测试模块、真实端到端脚本 `e2e-run.mjs` 与纯逻辑单测 `lib-*.test.mjs`；`src/generated/`：规模化占位模块。
-  - `docs/`：流程与规格——`SRS.md`（需求规格）、`DEVELOPMENT-PLAN.md`（开发计划）、`PROCESS.md`（标准流程）、`specs/`（三十五份规格与 AC）、`traceability.md`（FR→AC→用例→代码）、`changes/`（变更记录）、`decisions.md`（决策）、`ARCHITECTURE.md`（分层与选型）、`review/`（审查规范总纲与五份分册，含 `04-security-selfcheck.md` 代码库安全自查与 `05-expansion-assessment.md` 扩充评估）、`e2e-results.json` 与 `e2e/`（测试报告与截图）。本目录只放文档与测试产物，不放静态样例页与草稿。
+  - `docs/`：流程与规格——`SRS.md`（需求规格）、`DEVELOPMENT-PLAN.md`（开发计划）、`PROCESS.md`（标准流程）、`specs/`（三十五份规格与 AC）、`traceability.md`（FR→AC→用例→代码）、`changes/`（变更记录）、`decisions.md`（决策）、`ARCHITECTURE.md`（分层与选型）、`CONVENTIONS.md`（错误 / 日志 / 资源上限统一口径）、`NEW-FEATURE-CHECKLIST.md`（新增功能九步单）、`BOUNDARY-CASES.md`（高危边界覆盖清单）、`review/`（审查规范总纲与五份分册，含 `04-security-selfcheck.md` 代码库安全自查与 `05-expansion-assessment.md` 扩充评估）、`e2e-results.json` 与 `e2e/`（测试报告与截图）。本目录只放文档与测试产物，不放静态样例页与草稿。
   - `.codebuddy/`：项目级 CodeBuddy 规则（`rules/*.mdc`），自动加载零依赖、状态唯一、XSS 转义、规格驱动流程等硬约束，口径与根文件一致。
   - `.github/workflows/`：CI 闸门。`verify.yml` 跑 `lint` → 单测 → `check`，另加 gitleaks 扫历史与 semgrep（只阻断 ERROR 级）。E2E 需要本机 Edge，不进 CI，仍由提交前本地执行。
 - 代码规模：约 5.5 万行（`.js` / `.mjs` / `.css` / `.html`，不含 `docs/`），**以 `npm run check` 第 2 项输出为准，不在文档里手抄数字**。口径与 `check` 一致（每个文件按 `split("\n")` 计行，末尾换行也算一行；`wc -l` 会少算「文件数」那么多行）。其中测试脚本与单测 `src/tests/` 约 1.6 万行、纯逻辑层 `js/lib/`（含 `import/`、`query/` 子模块）约 1 万行、`src/features/` 约 6,300 行、界面控制器 `js/app.js` 约 6,270 行、`src/components/` 约 3,935 行、`scripts/` 约 4,100 行、样式约 2,560 行、`src/utils/` 约 2,400 行、`src/data/` 约 1,140 行、页面结构约 945 行，其余为结构占位模块（文件头必须含「占位」或 `@placeholder`，由 `check` 校验）。
@@ -53,9 +77,9 @@
 在 `D:/NexusBoard` 目录执行：
 - **一条命令自检（首选）**：`npm run verify`，等于 `lint → test:unit → verify:dav → check`，约 40 秒，任何一项失败即非零退出。改完代码先跑它，再谈别的。
 - `npm run verify:dav`：WebDAV 真实链路自检（`node scripts/verify-dav.mjs`，约 2 秒）。脚本自带一个按 RFC 4918 子集实现的 DAV 服务端（真 HTTP、真 Basic 认证、父目录缺失真的 409），前面挂真实 `serve.mjs` 代理，跑 22 项：探测 / 读写 / 409→MKCOL→PUT 重试 / 204 覆盖 / 401 / 跨站 403 / 302 跳转 / 非 JSON / 4MB 请求上限 / 8MB 响应上限 / 连不通的中文提示 / 密码不外泄。**不开公网端口，不写任何持久化文件。**
-- `npm run check`：14 项——语法（全部 JS/MJS）、代码规模、AGENTS 齐全度与根文件行数、占位模块标注、版本串一致、零外链、仓库无密钥与导出边界、E2E 报告是否晚于源码、规格完整性、追溯矩阵完整性、变更记录格式、启动器契约（应用窗口必须 detached + unref、单实例分支延时退出）、AGENTS 与实现一致性（第 13 项）、文档结构（标签配平 / id 唯一 / 站内锚点可达，第 14 项）。输出一行一项，便于快速定位。
+- `npm run check`：15 项——语法（全部 JS/MJS）、代码规模、AGENTS 齐全度 / 命名 / 根文件行数、占位模块标注、版本串一致、零外链、仓库无密钥与导出边界、E2E 报告是否晚于源码、规格完整性、追溯矩阵完整性、变更记录格式、启动器契约（应用窗口必须 detached + unref、单实例分支延时退出）、AGENTS 与实现一致性（第 13 项）、代码规约（键名只准出自 storage-keys、CSS 颜色不越基线，第 14 项）、文档结构（标签配平 / id 唯一 / 站内锚点可达，第 15 项）。输出一行一项，便于快速定位。
 - `npm run lint`：零依赖静态规则（`var`、`console.log`、松等号、制表符、行尾空白、疑似密钥），规则表在 `scripts/lib/rules.mjs`。
-- `npm run test:unit`：纯逻辑与协议层单元测试（`node --test`，2235 条）——工具链规则 13、查询表达式 16、依赖图 / Markdown / 迁移 / 撤销栈 16、规则引擎 / 流转 / 体检 / 工时 / 自定义字段 / 通知 19、文档导入 23、保存视图 30、仪表盘下钻 29、MySQL SQL 与向导 42、数据表排序与翻页 20、甘特依赖路由 18、MySQL 协议 18（含 TLS 拒绝路径）、HTTP 数据库接口 18、AGENTS 一致性 21、重复任务 26、ICS 导出 11、快照差异 15、实体化工具模块 232、实体化数据模块 91、实体化业务模块 390、实体化界面组件 244、新增逻辑模块 174、确定性回归 404、能力扩展 240、工具实验室 23、审批与 XLSX 导出 21、仪表盘布局 16、风险登记 17、文档结构校验 10、WebDAV 地址校验与错误翻译 11、core 启动链路 27。
+- `npm run test:unit`：纯逻辑与协议层单元测试（`node --test`，2242 条）——工具链规则 16、查询表达式 19、依赖图 / Markdown / 迁移 / 撤销栈 16、规则引擎 / 流转 / 体检 / 工时 / 自定义字段 / 通知 19、文档导入 23、保存视图 30、仪表盘下钻 29、MySQL SQL 与向导 42、数据表排序与翻页 20、甘特依赖路由 18、MySQL 协议 18（含 TLS 拒绝路径）、HTTP 数据库接口 18、AGENTS 一致性 21、重复任务 26、ICS 导出 11、快照差异 15、实体化工具模块 233、实体化数据模块 91、实体化业务模块 390、实体化界面组件 244、新增逻辑模块 174、确定性回归 404、能力扩展 240、工具实验室 23、审批与 XLSX 导出 21、仪表盘布局 16、风险登记 17、文档结构校验 10、WebDAV 地址校验与错误翻译 11、core 启动链路 27。
 - `npm run test:e2e`：真实端到端测试（`node src/tests/e2e-run.mjs`），自启静态服务与无头浏览器，**137 项**用例覆盖登录（含旧账号库与演示账号自愈）、CRUD、列管理、拖拽、筛选、十视图、图表、主题、归档、导入导出、XSS、快捷键、确认取消、数据源切换、任务编号、子任务勾选、批量操作、WIP 上限、日历与团队视图、命令面板、评论与动态、燃尽与周期、循环依赖拦截，以及陆续补上的查询表达式、甘特与关键路径、自动化规则、自定义字段、流转硬校验、工时与周报、@提及通知、项目体检、撤销重做、Markdown 安全渲染、审计日志、文档识别与计划草稿（Word / Excel / PPT / OneNote 上传、四步向导、草稿改写、落库与失败提示），以及任务列表（表格内联编辑、排序、批量共用选择集、CSV 导出）、弹窗语义 / 页签键盘可达，与保存视图（命名保存、一键应用、筛选跨刷新保持、顶栏提示与删除同步）、跨数据源一致性（IndexedDB / REST 下收藏上传、拉取远端新增、删除同步、筛选不随业务数据上行）、侧栏按钮点击反馈（按压态、涟漪、620ms 自清、连点去重），以及视觉入场（列 / 卡片 / 列表行错峰、临时类名自清、重绘不复播）与仪表盘动态（数字补间、图表 `clip-path` 揭开、`prefers-reduced-motion` 直接落位）、圆环按进度重画与侧栏横向溢出（TC-E63～E65），以及仪表盘下钻（统计卡 / 扇区图例 / 键盘 / 明细行，TC-E66）与 MySQL 傻瓜式接入（连接串识别 → 试连 → 21 条 DDL → 查询、写操作闸门，TC-E67／E68），以及数据自动排序、结果上下翻页与同级盒子收起（列表可选元素、已完成 / 逾期排序、中文列名、12 行分页、一键收起，TC-E69／E70），以及时间线与甘特依赖美化（同出点依赖分通道、直角折线与今日线、悬停联动；网格 / 周末 / 状态点 / 图例，TC-E71／E72），以及重复规则 / ICS 导出 / 覆盖前差异预览（TC-E73～E75），以及工具实验室：第 7 个页签与 10 个工具芯片、页脚与动作按钮、填入示例 / 清空 / 全部自检、关闭重开状态保持、XSS 转义、结果有效性、幂等与芯片合法性，以及公式 / 报表 / 工作流图 / 路线图 / 容量 / 高级图表 / 搜索索引 / 导出格式 / 数据校验 / 通用工具十组真实计算，与键盘可达、只读结果区、CSS 第 19～22 节生效、跨页签往返（TC-E76～E130），以及审批流（提交 / 驳回需理由 / 重提 / 通过，TC-E131）与 XLSX 导出（TC-E132），以及仪表盘布局（隐藏 / 快照 / 重置，TC-E133）、PWA 注册（TC-E134）、WebDAV 代理的协议、错误提示与「测试连接」的 probe 链路（TC-E135）、大任务量分批与风险卡（TC-E136）、交互层（按下缩放 / 卡片与项目的键盘路径与焦点回填 / 提示条悬停暂停，TC-E137）；结果写 `docs/e2e-results.json`，截图写 `docs/e2e/`。修改 `js/app.js`、`js/lib/`、`index.html`、`css/style.css` 后必须重跑，否则 `check` 的「E2E 新鲜度」一项会失败。
 - `npm run change -- "标题" [--channel=major|normal]`：生成 `docs/changes/CHG-<日期>-<序号>-<标题>.md`，按模板补齐四节。
 - **打开主界面（默认方式，给非开发者）**：双击项目根目录的 **`NexusBoard.vbs`**。无控制台黑窗，直接弹出一个无地址栏、无标签页的应用窗口；关闭窗口后服务自动退出（页面心跳停止约 3 分钟）。窗口使用独立浏览器配置 `%LOCALAPPDATA%\NexusBoard\app-profile`，首次是干净环境，演示账号会自动补建。窗口以 `detached` 方式创建，与启动器进程脱钩——启动器退出（单实例分支只活 900ms）不会带走窗口；这也是 `check` 第 12 项守的东西。
@@ -84,7 +108,7 @@
 - 编辑任务换列与拖拽遵循同一完成状态规则：首次进入完成列写入 `completedAt`，移出即清空；`Esc` 对已打开的任务弹窗始终生效（即使焦点在输入框内）。
 - 快照 `version` 当前为 **8**：v4 补齐 `fields / rules / audit / customFields / worklogs / notifications / workflow`，v5 补 `imports`（导入摘要），v6 补 `savedViews`（保存的视图）与 `filters`（筛选记忆），v7 补 `tasks[].approval`（审批状态 `{ state, by, at, note }`），v8 补 `dashboard`（仪表盘卡片顺序与显隐 `{ order[], hidden[] }`），缺省为空数组或四键空对象。载入统一走 `migrateSnapshot`（`js/lib/schema.js`），迁移只补缺失字段、不改已有值、重复执行幂等。
 - **纯逻辑必须下沉到 `js/lib/`**：凡是可以写成「输入 → 输出」的判定（查询求值、拓扑、规则匹配、流转校验、工时汇总、通知去重、体检、Markdown、迁移），都不许写在 `js/app.js` 里。`app.js` 只负责取数据、调函数、把结果写回 `state` 并渲染。
-- 撤销栈是**快照式**（整份 JSON）而非命令式，只保留最近 30 步且不持久化；`save()` 内部用 `historyLock` / `automationLock` / `bootDone` 三个开关防止「撤销自身把撤销记录又压进去」。
+- 撤销栈是**快照式**（整份 JSON）而非命令式，只保留最近 50 步且不持久化；`save()` 内部用 `historyLock` / `automationLock` / `bootDone` 三个开关防止「撤销自身把撤销记录又压进去」。
 - 自动化规则与流转校验都必须**先校验、后落库**：校验不通过时 `state` 不被修改，界面回弹到原状；不允许「先写再回滚」。
 - 新增功能必须同时提供：模块文件、测试文件，以及对应目录 AGENTS 文件的同步更新。
 - **仪表盘命中区**：canvas 是位图，绘制时用 `recordHits()` 把命中区登记成位图坐标存进 `CHART_HITS`；点击先 `toCanvasPoint()` 换算，再交给 `js/lib/drilldown.js` 的纯函数判定。图例带必须走 `legendHitRects()` 生成（相邻行留 1px 重叠），不得手写「行距 18 / 高 17」那种带缝的矩形——台账 45 就是这条缝让用户点图例正中间没反应。**放大图例排版时 `LEGEND_ROW` 与命中区的 `rowHeight` / `pad` / `top` 必须一起改**，TC-E66 会用真实鼠标点图例中线守住这一点。
@@ -111,7 +135,7 @@
 - 影响多处代码的决定记进 `docs/decisions.md`（背景 / 备选 / 结论 / 何时重看），只写结论不写取舍视为未记录。
 
 ## 7. 验收清单
-- [ ] `npm run verify` 一次通过：lint 0 问题、单测 2235 条全过、`verify:dav` 22 项全过、`check` 14 项全过
+- [ ] `npm run verify` 一次通过：lint 0 问题、单测 2242 条全过、`verify:dav` 22 项全过、`check` 15 项全过
 - [ ] 代码规模以 `check` 第 2 项输出为准（当前 55,180 行），无冗余填充行；占位模块均在文件头标注
 - [ ] 所有 JS 文件通过 `node --check`（已含在 `check` 内）
 - [ ] 浏览器控制台无报错，入口模块加载正常
@@ -145,3 +169,12 @@
 - 附件上传（dataURL 存 `localStorage`）暂不实现：容量与快照膨胀风险大于收益，重启该需求需先设计配额与降级策略。
 - 不做 i18n：界面语言固定中文，不引入语言包。
 - 不修改 `nexusboard.v1` 的数据结构含义；破坏性变更必须先提供迁移逻辑。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 改过运行时文件，是否重跑了 `npm run test:e2e`（137 条）
+- [ ] 新能力是否先落 AC，再回填 `docs/traceability.md`
+- [ ] 用户输入进 `innerHTML` 前是否过 `esc()`
+- [ ] 存储键是否只用 `KEYS`，没写 `nexusboard.*` 字面量
+- [ ] 新增颜色是否用 `var(--token)`（基线记一笔就红）
+- [ ] 是否只动了该动的层：纯逻辑进 `js/lib`，装配进 `js/app.js`

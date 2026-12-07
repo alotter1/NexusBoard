@@ -216,6 +216,34 @@ function plainPredicate(text) {
  * mode = "all" | "plain" | "dsl" | "error"
  * error 为 QueryError（含 position），界面据此定位到具体字符。
  */
+/* 解析前的两道闸：长度与括号深度。
+   递归下降解析器对「深嵌套」没有天然上限，`(((((((…)))))))` 这种输入会把调用栈
+   打穿成 RangeError，报出来的话是 "Maximum call stack size exceeded"——对用户毫无意义，
+   还会让整个筛选框失效。这里提前挡住，给出能看懂的提示。 */
+export const MAX_QUERY_LENGTH = 2000;
+export const MAX_QUERY_DEPTH = 32;
+
+function guardShape(s) {
+  if (s.length > MAX_QUERY_LENGTH) {
+    throw new QueryError(`查询过长（${s.length} 字符，上限 ${MAX_QUERY_LENGTH}）`, MAX_QUERY_LENGTH + 1, 1);
+  }
+  let depth = 0;
+  let max = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (ch === "(") {
+      depth += 1;
+      if (depth > max) max = depth;
+      if (depth > MAX_QUERY_DEPTH) {
+        throw new QueryError(`括号嵌套过深（上限 ${MAX_QUERY_DEPTH} 层）`, i + 1, 1);
+      }
+    } else if (ch === ")") {
+      depth -= 1;
+    }
+  }
+  return max;
+}
+
 export function compileQuery(text, ctx = {}) {
   const s = String(text || "").trim();
   if (!s) return { mode: "all", text: s, ast: null, error: null, test: () => true };
@@ -225,6 +253,7 @@ export function compileQuery(text, ctx = {}) {
   }
 
   try {
+    guardShape(s);
     const ast = parseQuery(s, { customFields: ctx.customFields || [] });
     return {
       mode: "dsl",

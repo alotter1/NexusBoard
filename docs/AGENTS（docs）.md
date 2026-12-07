@@ -1,7 +1,10 @@
 # AGENTS（docs）.md — docs/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/docs/`
-> 适用文件：需求与计划文档（`SRS.md`、`DEVELOPMENT-PLAN.md`）、流程文档（`PROCESS.md`、`traceability.md`、`decisions.md`）、规格（`specs/`）、变更记录（`changes/`）、审查规范（`review/` 总纲与五份分册 `01`～`05`），以及测试产物（`e2e-results.json`、`e2e/` 截图）
+> 适用文件：需求与计划文档（`SRS.md`、`DEVELOPMENT-PLAN.md`）、流程文档（`PROCESS.md`、`traceability.md`、`decisions.md`、`CONVENTIONS.md`（错误 / 日志 / 资源上限）、`NEW-FEATURE-CHECKLIST.md`（新增功能九步单）、`BOUNDARY-CASES.md`（高危边界清单））、规格（`specs/`）、变更记录（`changes/`）、审查规范（`review/` 总纲与五份分册 `01`～`05`），以及测试产物（`e2e-results.json`、`e2e/` 截图）
 > 配套：先读根目录 `AGENTS.md`；冲突时用户当面指令 > 本文件 > 根文件硬性约束。
 
 ## 1. 职责范围
@@ -10,7 +13,7 @@
 
 | 类别 | 文件 | 作用 | 谁能改 |
 |---|---|---|---|
-| 流程文档 | `SRS.md`、`DEVELOPMENT-PLAN.md`、`PROCESS.md`、`traceability.md`、`decisions.md`、`specs/`、`changes/`、`review/` | 定义「要什么、怎么做、怎么验」，是代理与人的共同契约 | 按流程改：先规格后代码，改完同步矩阵 |
+| 流程文档 | `SRS.md`、`DEVELOPMENT-PLAN.md`、`PROCESS.md`、`traceability.md`、`decisions.md`、`CONVENTIONS.md`、`NEW-FEATURE-CHECKLIST.md`、`BOUNDARY-CASES.md`、`specs/`、`changes/`、`review/` | 定义「要什么、怎么做、怎么验」，是代理与人的共同契约 | 按流程改：先规格后代码，改完同步矩阵 |
 | 测试产物 | `e2e-results.json`、`e2e/*.png` | 机器生成的运行记录与截图，是「真的跑过」的证据 | 只能由 `src/tests/e2e-run.mjs` 覆盖写，禁止手工编辑 |
 
 - 运行时入口只有根目录 `index.html`；本目录任何文件都不得被 `index.html` 或 `src/main.js` 直接引用。
@@ -56,3 +59,12 @@
 | `DEVELOPMENT-PLAN.md` | 里程碑、WBS、风险或交付物调整 | 评审 |
 | `review/nexusboard-review.md` 及 `review/0*.md` 分册 | 审查口径变化（分级、必看项、越界判定） | 评审；同步 `.workbuddy/skills/nexusboard-review/SKILL.md` |
 | `PROCESS.md` | 闸门或通道调整 | 全组确认 |
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 新规格是否带「规格编号 / 状态」元信息行
+- [ ] 每条 AC 是否写成表格行并指定 `TC-E` 或 `MANUAL`
+- [ ] 是否同步了 `traceability.md` 与变更记录
+- [ ] 数字是否只写「以 check 为准」，不手抄
+- [ ] 历史记录是否只追加、不改写
+- [ ] 术语与决策是否指向 `SRS.md` 1.4 / `decisions.md`，不另起一份

@@ -715,3 +715,15 @@ test("utils/validation · isChineseId 确定性", () => {
 test("utils/validation · isChineseId 确定性", () => {
   assert.deepEqual(ns_validation.isChineseId('123'), ns_validation.isChineseId('123'));
 });
+
+/* XSS 的第二层：属性上下文。`esc()` 在 js/app.js 里，属性值走的是同一套映射
+   （& < > " '），但「同一套」不能只靠肉眼比对——这里把它当成契约钉住：
+   引号必须被转义，否则 `" onmouseover=…` 能直接逃出属性。 */
+test("utils/dom · escapeAttr 转义五个字符（属性上下文不能逃逸）", () => {
+  assert.equal(ns_dom.escapeAttr('a"b'), "a&quot;b");
+  assert.equal(ns_dom.escapeAttr("a'b"), "a&#39;b");
+  assert.equal(ns_dom.escapeAttr("<x>&"), "&lt;x&gt;&amp;");
+  assert.equal(ns_dom.escapeAttr('" onmouseover="alert(1)'), "&quot; onmouseover=&quot;alert(1)");
+  assert.equal(ns_dom.escapeAttr(null), "");
+  assert.equal(ns_dom.escapeAttr(undefined), "");
+});

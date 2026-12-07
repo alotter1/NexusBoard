@@ -1,5 +1,8 @@
 # AGENTS（src-components）.md — src/components/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/components/`
 > 适用文件：22 个 UI 组件模块（`avatar.js` 至 `tree.js`；已由结构占位实体化为真实纯函数库，保留 `@placeholder` 标注以通过 check 第 4 项；行数以 `npm run check` 第 2 项为准）
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
@@ -25,3 +28,10 @@
 - 全量 `node --check src/components/*.js` 必须通过。
 - 抽查模块导出可正常导入，`MODULE_NAME` 与文件名匹配。
 - 代码总行数不以文档为准，一律以 `npm run check` 第 2 项输出为准（各分级文件不重复抄数字）。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 是否不碰 DOM、不新增会污染全局的 class
+- [ ] 接入真实渲染是否在 `app.js` 指定挂载点并 `esc()`
+- [ ] 新函数是否补了 `lib-components-*.test.mjs`
+- [ ] DOM 契约是否以 `css/` 与 `js/` 的 AGENTS 为准

@@ -151,3 +151,28 @@ test("testCondition：自动化规则可直接复用 AST 求值", () => {
   assert.equal(testCondition(ast, TASKS[0], ctx), true);
   assert.equal(testCondition(ast, TASKS[1], ctx), false);
 });
+
+/* 边界：递归下降解析器没有天然深度上限。这么写不是为了「多测两条」，
+   是因为 `((((((…))))))` 在真机上会打成 RangeError，报错文案对用户毫无意义。
+   护栏放在 compileQuery 入口，注释里写了为什么。 */
+test("compileQuery：括号嵌套过深时给出可读错误，而不是栈溢出", () => {
+  const deep = "(".repeat(40) + "priority = high" + ")".repeat(40);
+  const r = compileQuery(deep);
+  assert.equal(r.mode, "error");
+  assert.match(r.error.message, /嵌套过深/);
+  assert.equal(typeof r.test, "function", "出错时仍要返回可用的 test，界面不能因此崩掉");
+});
+
+test("compileQuery：超长查询被拦下并说明上限", () => {
+  const long = `priority = high and ${"title ~ x and ".repeat(200)}done = false`;
+  const r = compileQuery(long);
+  assert.equal(r.mode, "error");
+  assert.match(r.error.message, /查询过长/);
+});
+
+test("compileQuery：正常深度不受护栏影响", () => {
+  const ok = "priority = high and (status = doing or status = review)";
+  const r = compileQuery(ok);
+  assert.equal(r.mode, "dsl");
+  assert.equal(r.error, null);
+});

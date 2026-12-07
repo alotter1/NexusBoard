@@ -228,3 +228,52 @@ export function lintText(text, { allowConsoleLog = false, allowEval = false } = 
 export function countCodeLines(text) {
   return text.split("\n").length;
 }
+
+/* ---------- 纯逻辑层护栏 ----------
+   「js/lib 是纯逻辑，不碰 DOM、不发网络」原来只是文档里的一句话，谁都能顺手
+   写一句 localStorage.getItem 而没人拦。这里把它变成可执行判据：
+
+   1. PURE_API：出现 document. / window. / localStorage. / fetch( 这类宿主 API；
+   2. 依赖方向：纯层只能 import js/lib 内部的相对路径，既不能往上摸到
+      js/app.js，也不能引 npm 包（那会打破零依赖）。
+
+   两个都要求「标识符后面必须跟点或左括号」。理由：`movingAverage(values, window)`
+   的形参就叫 window，`"word/document.xml"` 是字符串——按裸词匹配会把这两处
+   误判成违规，规则上线第一天就会被人关掉。字符串先剥掉，标识符必须带成员
+   访问或调用才算数。 */
+const PURE_API =
+  /(?:^|[^.\w$"'`])(document|window|localStorage|sessionStorage|indexedDB|navigator|XMLHttpRequest|WebSocket|requestAnimationFrame)\s*[.(]/;
+
+const STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+
+function stripStrings(line) {
+  return line.replace(STRING_LITERAL, '""');
+}
+
+function isCommentLine(line) {
+  const t = line.trim();
+  return t.startsWith("//") || t.startsWith("*") || t.startsWith("/*");
+}
+
+/** 纯逻辑层里的宿主 API 调用：返回 [{ line, token }] */
+export function scanPureApi(text) {
+  const hits = [];
+  text.replace(/\r\n?/g, "\n").split("\n").forEach((line, i) => {
+    if (isCommentLine(line)) return;
+    const m = stripStrings(line).match(PURE_API);
+    if (m) hits.push({ line: i + 1, token: m[1] });
+  });
+  return hits;
+}
+
+/** 抓出所有 import / export … from 的目标：返回 [{ line, spec }] */
+export function scanImports(text) {
+  const hits = [];
+  text.replace(/\r\n?/g, "\n").split("\n").forEach((line, i) => {
+    if (isCommentLine(line)) return;
+    const m = line.match(/(?:^|\s)(?:import|export)\s+(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/);
+    if (m) hits.push({ line: i + 1, spec: m[1] });
+  });
+  return hits;
+}
+

@@ -1,5 +1,8 @@
 # AGENTS（src）.md — src/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/`（仅指本层，不含子目录）
 > 适用文件：`main.js`（约 1006 行，模块入口）
 > 配套：先读根目录 `AGENTS.md`；子目录各有独立 AGENTS 文件，冲突时用户当面指令 > 最近子目录文件 > 本文件 > 根文件硬性约束。
@@ -26,3 +29,10 @@
 - Node 侧导入验证：`node --input-type=module -e "import('file:///D:/NexusBoard/src/main.js').then(m=>console.log(Object.keys(m)))"`，应输出 `bootstrap`、`eventBus`。
 - 浏览器通过 `http://localhost:8017` 访问，确认看板界面正常渲染、控制台无报错。
 - 修改入口后必须同时检查 `index.html` 的 script 引用与 `js/app.js` 的动态导入是否仍匹配。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] `main.js` 的导出是否仍是 `bootstrap` / `eventBus`
+- [ ] 动态导入是否带 DOM 环境判断（Node 侧 import 不能炸）
+- [ ] 改子目录导出是否回头改了 `main.js` 的导入
+- [ ] `node --check src/main.js` 是否通过

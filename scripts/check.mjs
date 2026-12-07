@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { scanSecrets } from "./lib/rules.mjs";
 import { checkHtml } from "./lib/html-structure.mjs";
+import { AGENTS, AGENTS_ROOT, expectedAgentsName } from "./lib/agents-manifest.mjs";
+import { scanColorLiterals, diffAgainstBaseline } from "./lib/css-colors.mjs";
+import { KEYS } from "../src/utils/storage-keys.js";
 import {
   countDataViews,
   extractServePort,
@@ -61,35 +64,42 @@ for (const file of runtimeFiles) {
 const total = Object.values(byExt).reduce((a, b) => a + b, 0);
 add(total > 0, "代码规模", `${total} 行（js ${byExt[".js"] + byExt[".mjs"]} / css ${byExt[".css"]} / html ${byExt[".html"]}，不含 docs）`);
 
-/* 3. AGENTS 清单与根文件长度 */
-const AGENTS = [
-  "AGENTS.md",
-  "css/AGENTS（css）.md",
-  "js/AGENTS（js）.md",
-  "js/lib/AGENTS（js-lib）.md",
-  "js/lib/query/AGENTS（js-lib-query）.md",
-  "js/lib/import/AGENTS（js-lib-import）.md",
-  "docs/AGENTS（docs）.md",
-  "src/AGENTS（src）.md",
-  "src/core/AGENTS（src-core）.md",
-  "src/features/AGENTS（src-features）.md",
-  "src/components/AGENTS（src-components）.md",
-  "src/data/AGENTS（src-data）.md",
-  "src/utils/AGENTS（src-utils）.md",
-  "src/tests/AGENTS（src-tests）.md",
-  "src/generated/AGENTS（src-generated）.md",
-  "scripts/AGENTS（scripts）.md",
-  ".codebuddy/AGENTS（codebuddy）.md",
-];
+/* 3. AGENTS 清单、命名与根文件长度
+   清单只有一份：scripts/lib/agents-manifest.mjs（汇总生成器也读它）。
+   这里额外验命名——原来只验「17 个路径是否存在」，于是新增目录时把文件写成
+   AGENTS.md 或 AGENTS-js.md，只要没进清单就静默放过，汇总脚本也跟着漏。
+   规则：根目录只能叫 AGENTS.md；子目录必须是 `AGENTS（目录路径，斜杠换横杠）.md`。 */
 const missing = AGENTS.filter((p) => !existsSync(join(ROOT, p)));
-const rootLines = existsSync(join(ROOT, "AGENTS.md"))
-  ? readFileSync(join(ROOT, "AGENTS.md"), "utf8").split("\n").length
+const rootLines = existsSync(join(ROOT, AGENTS_ROOT))
+  ? readFileSync(join(ROOT, AGENTS_ROOT), "utf8").split("\n").length
   : 0;
-const agentsOk = missing.length === 0 && rootLines <= 300;
+const naming = [];
+const declared = new Set(AGENTS);
+for (const r of allFiles.map(rel)) {
+  if (!/(^|\/)AGENTS[^/]*\.md$/.test(r)) continue;
+  const dir = r.includes("/") ? r.slice(0, r.lastIndexOf("/")) : "";
+  const expected = dir ? `${dir}/${expectedAgentsName(dir)}` : AGENTS_ROOT;
+  if (r !== expected) naming.push(`${r}（应为 ${expected}）`);
+  if (!declared.has(r)) naming.push(`${r} 未登记在清单`);
+}
+// 每份都必须自报「规约版本 / 更新日期」：没有版本号就分不清手上这份是不是最新的，
+// 而 AGENTS 恰恰是最容易被复制粘贴、然后在几处漂移的文档。
+const VERSION_LINE = /^> 规约版本：v\d+\.\d+ ｜ 更新日期：\d{4}-\d{2}-\d{2}/m;
+const unversioned = AGENTS.filter((p) => {
+  const t = readFileSync(join(ROOT, p), "utf8");
+  return !VERSION_LINE.test(t);
+});
+const agentsOk = missing.length === 0 && naming.length === 0 && unversioned.length === 0 && rootLines <= 300;
 add(
   agentsOk,
   "AGENTS 清单",
-  missing.length ? `缺少 ${missing.join("、")}` : `${AGENTS.length} 份齐全，根文件 ${rootLines} 行（上限 300）`
+  missing.length
+    ? `缺少 ${missing.join("、")}`
+    : naming.length
+      ? naming.slice(0, 3).join("；")
+      : unversioned.length
+        ? `缺版本头：${unversioned.slice(0, 3).join("、")}`
+        : `${AGENTS.length} 份齐全、命名合规、版本头在位，根文件 ${rootLines} 行（上限 300）`
 );
 
 /* 4. 占位模块必须自报家门（否则就是「第二种写法」）
@@ -368,7 +378,42 @@ add(
     : consistency.problems.slice(0, 3).join("；")
 );
 
-/* 14. 文档结构：标签配平 / id 唯一 / 站内锚点可达
+/* 14. 代码规约：键名出处唯一、CSS 颜色不越基线
+   两条都是「文档里写了、但没人守」的约定，现在各有一条机器判据：
+   - 键名：`"nexusboard.*"` 只准出现在 src/utils/storage-keys.js。散着写的后果
+     不是报错，是「写进去的键和读出来的键不是同一个」，表现为数据莫名丢失。
+     测试里的键名是夹具，故意写死，因此不参与本项。
+   - 颜色：css 字面量按基线冻结，只拦新增。全量改造是另一件事（要做视觉回归），
+     基线让「新代码不许再记新账」这件事今天就能成立。 */
+const KEY_FILE = "src/utils/storage-keys.js";
+const keyHits = [];
+for (const file of allFiles) {
+  const r = rel(file);
+  if (!/\.m?js$/.test(r)) continue;
+  if (r === KEY_FILE || r.startsWith("src/tests/") || /\.test\.mjs$/.test(r) || r.startsWith("scripts/")) continue;
+  const text = readFileSync(file, "utf8");
+  text.replace(/\r\n?/g, "\n").split("\n").forEach((line, i) => {
+    for (const m of line.matchAll(/["'](nexusboard\.[a-z0-9.-]+)["']/g)) keyHits.push(`${r}:${i + 1} ${m[1]}`);
+  });
+}
+const cssPath = join(ROOT, "css/style.css");
+const basePath = join(ROOT, "scripts/lib/color-baseline.json");
+const colorHits = existsSync(cssPath) ? scanColorLiterals(readFileSync(cssPath, "utf8")) : [];
+const colorBase = existsSync(basePath) ? JSON.parse(readFileSync(basePath, "utf8")) : {};
+const colorOver = diffAgainstBaseline(colorHits, colorBase).over;
+const ruleProblems = [
+  ...keyHits.map((h) => `键名应集中到 ${KEY_FILE}：${h}`),
+  ...colorOver.map((h) => `css/style.css:${h.line} 新增颜色字面量 ${h.literal}（基线 ${h.allowed} 次），改用 var(--token)`),
+];
+add(
+  ruleProblems.length === 0,
+  "代码规约",
+  ruleProblems.length
+    ? ruleProblems.slice(0, 3).join("；")
+    : `键名出处唯一（${Object.keys(KEYS).length} 个键），CSS 颜色 ${colorHits.length} 处全在基线内`
+);
+
+/* 15. 文档结构：标签配平 / id 唯一 / 站内锚点可达
    这一类问题眼睛看不出来：少一个 </div>，浏览器自己收尾，页面照样能看；
    目录指向不存在的 #anchor，只是点了没反应。全仓 .html 都查，含 docs/ 下的长文。 */
 const htmlPages = allFiles.filter((f) => rel(f).endsWith(".html"));

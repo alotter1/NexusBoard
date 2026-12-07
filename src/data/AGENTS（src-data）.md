@@ -1,5 +1,8 @@
 # AGENTS（src-data）.md — src/data/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/data/`
 > 适用文件：10 个数据模块（`fixtures.js`、`migrations.js`、`mockGenerator.js`、`schema.js`、`sampleActivities.js`、`sampleComments.js`、`sampleProjects.js`、`sampleTasks.js`、`sampleUsers.js`、`seed.js`；已由结构占位实体化为真实纯函数库，保留 `@placeholder` 标注以通过 check 第 4 项；行数以 `npm run check` 第 2 项为准）
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
@@ -25,3 +28,10 @@
 - 全量 `node --check src/data/*.js` 必须通过。
 - 抽查模块导出可正常导入，样本数据字段与 `state` 无冲突。
 - 代码总行数不以文档为准，一律以 `npm run check` 第 2 项输出为准（各分级文件不重复抄数字）。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 字段语义是否与 `js/app.js` 的 `state` 一致
+- [ ] 是否没在模块顶层读写存储或发请求
+- [ ] 新函数是否补了 `lib-data-*.test.mjs`
+- [ ] 迁移是否保证旧 `nexusboard.v1` 快照无损升级

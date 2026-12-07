@@ -1,10 +1,18 @@
 # AGENTS（js-lib）· `js/lib/` 规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 上级：`AGENTS.md`（总纲）、`AGENTS（js）.md`（`js/` 层）。冲突时以更近的这份为准，但不得违背总纲的零依赖、单存储键、XSS 转义三条硬约束。
 
 ## 1. 这个目录放什么
 
 只放**不碰 DOM 的纯逻辑**。这里每个模块都必须能在 `node --test` 里直接 `import` 并单测，不能访问 `window`、`document`、`localStorage`。
+
+这条不是口号，`lint` 里有两条规则守着：
+
+- `lib-dom`：本目录出现 `document.` / `window.` / `localStorage.` / `fetch(` 即报错。判断要求「标识符后面跟点或左括号」，所以 `movingAverage(values, window)` 这种同名形参、`"word/document.xml"` 这种字符串不会误报。
+- `lib-upward`：import 只能落在 `js/lib/` 或 `src/utils/`。往上摸到 `js/app.js` 等于纯层直接调界面；引 npm 包会打破零依赖。反方向 `src/utils → js/` 由 `utils-upward` 拦（那会成环）。
 
 | 文件 | 职责 | 对外导出 |
 |---|---|---|
@@ -61,7 +69,7 @@
 
 - 每个模块都有对应用例（本目录顶层 36 个模块全部被至少一个测试文件 `import`，可用 `grep -l "lib/<模块>.js" src/tests/*.test.mjs` 自查；`query/` 与 `import/` 子模块见各自目录的 AGENTS）。测试文件在 `src/tests/`，共 128 个 `lib-*.test.mjs`，按族命名：`lib-features-*` 35、`lib-components-*` 22、`lib-utils-*` 15、`lib-ext-*` 12、`lib-data-*` 10、`lib-deep-*` 4，其余 30 个一模块一文件。
 - 本目录模块的落点：与模块同名的单文件优先（`approval.js` → `lib-approval.test.mjs`，`export-xlsx.js` → `lib-export-xlsx.test.mjs`，`dashboard-layout.js` → `lib-dashboard-layout.test.mjs`，`risk-register.js` → `lib-risk-register.test.mjs`，`labs.js` → `lib-labs.test.mjs`）；早期模块按主题聚合在 `lib-query` / `lib-core` / `lib-import` / `lib-views` / `lib-drilldown` / `lib-db` / `lib-db-sort` / `lib-gantt-route` / `lib-recurrence` / `lib-export-ics` / `lib-diff-snapshot`；`schema.js` 的迁移链在 `lib-core.test.mjs`，启动链路与存储键单一来源在 `lib-core-runtime.test.mjs`。
-- 新增或修改导出函数时，必须同时在上述文件补用例，并保证 `npm run test:unit` 全过（当前 **2235** 条，以命令输出为准，不在此处逐项抄数）。新测试文件按 `lib-*.test.mjs` 放在 `src/tests/` 或 `*.test.mjs` 放在 `scripts/lib/`，`scripts/test-unit.mjs` 会自动发现，无需改 `package.json`。
+- 新增或修改导出函数时，必须同时在上述文件补用例，并保证 `npm run test:unit` 全过（当前 **2242** 条，以命令输出为准，不在此处逐项抄数）。新测试文件按 `lib-*.test.mjs` 放在 `src/tests/` 或 `*.test.mjs` 放在 `scripts/lib/`，`scripts/test-unit.mjs` 会自动发现，无需改 `package.json`。
 - `sortRows()` 的 `compare` 注入是刻意留的扩展点：任务列表沿用 JS 字典序（TC-E52 的契约），查询结果表才用 `compareCell()` 的拼音 / 数字感知规则；统一成一种会把老用例打挂，见 `docs/decisions.md` 台账 49。
 - 边界用例优先于happy path：空数组、空字符串、循环依赖、日期为空、值类型不符、超长输入。
 - 只测返回值与可观察副作用，不断言内部实现细节（例如不测 token 数组的具体长度，只测解析结果）。
@@ -81,3 +89,11 @@
 | 查询求值对空日期误命中 | `"" < "1764..."` 字符串比较为真 | 日期字段先判空再比较（已在 `evaluator.js` 处理） |
 | 自动化规则死循环 | 规则触发自己 | 依赖 `MAX_CHAIN` 与「同规则同任务只执行一次」，不要自行加 `while` |
 | 迁移把旧数据改坏 | 迁移里做了「猜测性」补值 | 迁移只补缺失字段，不改已有值；写完立即再跑一次验证幂等 |
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 是否纯逻辑：没有 `document` / `window` / `localStorage`（lint 会拦）
+- [ ] 依赖是否只 lib → lib 或 lib → `src/utils`，没有反向
+- [ ] 新导出是否补了单测
+- [ ] 是否登记到本文件模块表与 `js/AGENTS` 速查表
+- [ ] 空数组 / `null` 输入是否安全（返回空结果而不是抛错）

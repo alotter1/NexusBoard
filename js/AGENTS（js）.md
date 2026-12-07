@@ -1,5 +1,8 @@
 # AGENTS（js）.md — js/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/js/`
 > 适用文件：`app.js`（界面控制器）与 `lib/**`（纯逻辑层）
 > 配套：先读根目录 `AGENTS.md`；`lib/` 下再读 `AGENTS（js-lib）.md` 与 `AGENTS（js-lib-query）.md`；冲突时用户当面指令 > 本文件 > 根文件硬性约束。
@@ -68,7 +71,7 @@
 ## 7. 验证方式
 - `npm run lint` 必须 0 问题（规则表 `scripts/lib/rules.mjs`：禁 `var`、禁 `console.log`、松等号、制表符、行尾空白、疑似密钥）；`app.js` 只允许 `console.warn` / `console.error` 用于降级路径。
 - `node --check js/app.js` 必须通过；`npm run check` 会遍历全部 JS。
-- 改了 `js/lib/` 先跑 `npm run test:unit`（2235 条），再跑 E2E。单测全绿不代表界面接好了——装配在 `app.js`，要 E2E 才算数。
+- 改了 `js/lib/` 先跑 `npm run test:unit`（2242 条），再跑 E2E。单测全绿不代表界面接好了——装配在 `app.js`，要 E2E 才算数。
 - 修改交互逻辑后重跑 `npm run test:e2e`，要求 137/137 通过；`check` 会校验报告是否晚于源码改动。
 - 改动了某条 AC 覆盖的行为时，同步更新 `docs/specs/` 中对应 AC 与 `docs/traceability.md` 的锚点；只改代码不同步规格会让 `check` 第 9～10 项失败。
 - 影响多处代码的取舍（存储键、完成语义、数据源策略、撤销栈不持久化）同步写进 `docs/decisions.md`。
@@ -106,3 +109,12 @@
 | XLSX 导出 | `js/lib/export-xlsx.js` | `js/app.js · 顶栏 #btnExportXlsx` |
 | 仪表盘布局 | `js/lib/dashboard-layout.js` | `js/app.js · dashboardLayout / applyDashboardLayout`、`#btnDashLayout` |
 | 风险登记 | `js/lib/risk-register.js` | `js/app.js · renderRiskCard`、`#riskList` |
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 是否只做装配，纯逻辑是否沉到 `js/lib`
+- [ ] 用户输入进 `innerHTML` 是否过 `esc()`
+- [ ] 改完是否递增 `app.js?v=` 版本串
+- [ ] 新增 id / class 是否登记到 `css/AGENTS` 的 DOM 契约
+- [ ] 新增可交互元素是否补了键盘路径（Enter / Esc）
+- [ ] 改过 `app.js` 是否重跑 E2E

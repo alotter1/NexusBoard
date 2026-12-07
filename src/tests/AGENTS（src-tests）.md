@@ -1,5 +1,8 @@
 # AGENTS（src-tests）.md — src/tests/ 目录规则
 
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
 > 适用目录：`D:/NexusBoard/src/tests/`
 > 适用文件：`e2e-run.mjs`（真实端到端脚本）、`mock-mysql.mjs`（E2E 用的假 MySQL 服务端，真发握手包）、128 个 `lib-*.test.mjs` 纯逻辑单测（按族命名：`lib-features-*` 35、`lib-components-*` 22、`lib-utils-*` 15、`lib-ext-*` 12、`lib-data-*` 10、`lib-deep-*` 4，其余 30 个一模块一文件，含 `lib-approval` / `lib-export-xlsx` / `lib-dashboard-layout` / `lib-risk-register` / `lib-core-runtime`）、`db-api.test.mjs` 与 `mysql-protocol.test.mjs`（协议层）。历史上的 14 个 `*.test.js` 占位模块、`check-syntax.js`、`run-all.js` 已全部删除，不要按旧清单去找。
 > 配套：先读根目录 `AGENTS.md` 与 `src/AGENTS（src）.md`；冲突时用户当面指令 > 本文件 > 上级文件硬性约束。
@@ -15,7 +18,7 @@
   - **数据接入与整理（TC-E67～TC-E75）**：MySQL 傻瓜式接入与写操作闸门、数据自动排序与结果翻页、同级盒子收起、甘特依赖分通道与时间线美化、重复规则 / ICS 导出 / 覆盖前差异预览。
   - **工具实验室（TC-E76～TC-E130）**：第 7 个页签与 10 个工具芯片、填入示例 / 清空 / 全部自检、关闭重开状态保持、XSS 转义、结果有效性、幂等与芯片合法性、键盘可达与只读结果区、CSS 第 19～22 节生效、跨页签往返。
   - **收尾七条（TC-E131～TC-E137）**：审批流（提交 / 驳回需理由 / 重提 / 通过）、XLSX 导出、仪表盘布局（隐藏 / 快照 / 重置）、PWA 注册、WebDAV 代理（协议 / 错误提示 / 「测试连接」probe 链路）、大任务量分批与风险卡、交互层（按下缩放 / 卡片与项目键盘路径与焦点回填 / 提示条悬停暂停）。
-- 另有 **2235** 条单测（`node --test`）：工具链规则含 `esc-html` 转义闸门、一致性校验、重复任务、ICS 导出、快照差异、导入层、保存视图、下钻、SQL 与向导、排序与翻页、甘特依赖路由、MySQL 协议、HTTP 数据库接口，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库；条数以 `npm run test:unit` 输出为准，不在文档里逐项登记。
+- 另有 **2242** 条单测（`node --test`）：工具链规则含 `esc-html` 转义闸门、一致性校验、重复任务、ICS 导出、快照差异、导入层、保存视图、下钻、SQL 与向导、排序与翻页、甘特依赖路由、MySQL 协议、HTTP 数据库接口，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库；条数以 `npm run test:unit` 输出为准，不在文档里逐项登记。
 
 ## 2. 端到端脚本约定
 - 执行命令：`node src/tests/e2e-run.mjs`（项目根目录）；可用 `E2E_PORT` / `E2E_CDP` 环境变量避开端口冲突。
@@ -38,8 +41,16 @@
 
 ## 4. 验证方式
 - `node --check src/tests/*.js` 与 `node --check src/tests/e2e-run.mjs` 必须通过。
-- `npm run test:unit` 输出 `2235 通过 / 0 失败`；单测覆盖 `js/lib/` 纯逻辑（含新增的公式、报表、工作流图、路线图、容量、高级图表、格式扩展、搜索索引、甘特基线、番茄钟、模板、校验 12 个模块）、`scripts/mysql.mjs` 协议层、`scripts/lib/db-api.mjs` 的 HTTP 层，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库，不替代 E2E。
+- `npm run test:unit` 输出 `2242 通过 / 0 失败`；单测覆盖 `js/lib/` 纯逻辑（含新增的公式、报表、工作流图、路线图、容量、高级图表、格式扩展、搜索索引、甘特基线、番茄钟、模板、校验 12 个模块）、`scripts/mysql.mjs` 协议层、`scripts/lib/db-api.mjs` 的 HTTP 层，以及实体化的 `src/utils/` / `src/data/` / `src/features/` / `src/components/` 四层纯函数库，不替代 E2E。
 - `npm run test:e2e`（等价 `node src/tests/e2e-run.mjs`）输出 `137/137 通过` 且退出码为 0；失败时先区分产品缺陷、断言错误与时序偶发，修复后重跑并同步报告文档。
 - `npm run check` 会比对 `docs/e2e-results.json` 的 `ranAt` 与 `js/app.js`、`js/lib/`、`css/style.css`、`index.html` 的修改时间：源码比报告新即判失败，提示重跑。这是「改完必须重跑」从建议变成硬约束的地方。
 - 代码总行数不以本文件为准，一律以 `npm run check` 第 2 项输出为准。
 - **断言画布类元素时必须断言真实尺寸**（`getBoundingClientRect()` 的宽高），不能只断言「元素存在」——甘特 SVG 曾被全局样式压成 18×18 而用例仍然通过。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 新用例是否对应一条 AC，编号是否回填
+- [ ] 用例编号是否递增、没有复用
+- [ ] 改过 `app.js` / `css` 是否重跑了 E2E
+- [ ] 是否没有「假通过」（固定返回 passed 之类）
+- [ ] `docs/e2e-results.json` 是否由脚本重新生成

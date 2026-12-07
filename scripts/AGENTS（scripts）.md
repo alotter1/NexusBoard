@@ -1,6 +1,9 @@
 # AGENTS（scripts）— `scripts/` 工具链与服务端规约
 
-> 覆盖：`scripts/*.mjs`（13 个入口）与 `scripts/lib/*.mjs`（9 个文件 = 5 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` + 4 个单测 `dav-api.test` / `rules.test` / `html-structure.test` / `agents-consistency.test`）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
+> 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
+> 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
+
+> 覆盖：`scripts/*.mjs`（14 个入口）与 `scripts/lib/*.mjs`（11 个文件 = 7 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` / `agents-manifest` / `css-colors` + 4 个单测）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
 > 上级：根 `AGENTS.md`（总纲）。冲突时以根文件为准。
 > 原则：**这里的代码只服务两条链路**——本地启动（给人用）与闸门校验（给代理用）。任何一段都不得成为「运行界面必需但没人测」的黑盒。
 
@@ -12,9 +15,10 @@
 | 同源代理 | `lib/db-api.mjs`、`lib/dav-api.mjs` | 浏览器过不了 CORS / 开不了 TCP，由本机代跑；只挂 `/__nexusboard/*` |
 | 协议客户端 | `mysql.mjs` | 零依赖 MySQL 协议（握手 v10、`mysql_native_password` / `caching_sha2_password`、单结果集） |
 | 闸门 | `lint.mjs`、`check.mjs`、`test-unit.mjs` | 三道机器闸门，被 `npm run verify` 串起来 |
-| 闸门规则库 | `lib/rules.mjs`、`lib/html-structure.mjs`、`lib/agents-consistency.mjs` | 纯函数，**必须可单测**，不得在规则里读环境变量或写文件 |
+| 闸门规则库 | `lib/rules.mjs`、`lib/html-structure.mjs`、`lib/agents-consistency.mjs`、`lib/css-colors.mjs` | 纯函数，**必须可单测**，不得在规则里读环境变量或写文件 |
+| 唯一清单 | `lib/agents-manifest.mjs` | 17 份 AGENTS 的路径清单与命名规则；`check` 与本目录外的汇总生成器都读它，**不许再写第二份** |
 | 真机验证 | `verify-dav.mjs`、`verify-mysql.mjs` | 自带靶场跑真协议，不依赖外部账号 |
-| 制造与辅助 | `new-change.mjs`、`make-icons.mjs`、`bench-render.mjs`、`doctor.mjs`、`gen-deepen.mjs`、`gen-lib-ext.mjs` | 生成器与诊断；`gen-*` 是一次性溯源工具，**不再重跑** |
+| 制造与辅助 | `new-change.mjs`、`make-icons.mjs`、`bench-render.mjs`、`color-baseline.mjs`、`doctor.mjs`、`gen-deepen.mjs`、`gen-lib-ext.mjs` | 生成器与诊断；`gen-*` 是一次性溯源工具，**不再重跑**；`color-baseline.mjs` 只有带 `--update` 才写文件 |
 
 ## 2. 命令入口
 
@@ -24,11 +28,14 @@
 | `npm run serve` | `serve.mjs --no-open` | 是 |
 | `npm run lint` | `lint.mjs` | 是（有任何问题即 1） |
 | `npm run test:unit` | `test-unit.mjs`（转发 `node --test`） | 是 |
-| `npm run check` | `check.mjs`（14 项） | 是 |
+| `npm run check` | `check.mjs`（15 项） | 是 |
 | `npm run verify:dav` | `verify-dav.mjs`（22 项） | 是 |
 | `npm run verify:mysql` | `verify-mysql.mjs` | 是 |
 | `npm run doctor` | `doctor.mjs` | 是 |
 | `npm run change` | `new-change.mjs` | 是 |
+| `npm run bench` | `bench-render.mjs`（需本机浏览器，不进闸门） | 是 |
+| `npm run bench:colors` | `color-baseline.mjs`（只统计） | 是 |
+| `npm run check:colors` | `color-baseline.mjs --update`（重写基线） | 是 |
 
 ## 3. 红线
 
@@ -40,8 +47,9 @@
 6. **`db-api` 不采信客户端 SQL**：DDL 必须由 `buildBootstrapStatements()` 服务端重新生成；`guardQuery()` 默认只读、拦多语句、`SELECT` 补 `LIMIT`。
 7. **`dav-api` 只允许 `http(s)` 且同源挂载**：拒绝 `file:` / `ftp:`；不跟随跨主机重定向；请求体上限 4 MB、响应上限 8 MB，超限返 `413` / `ERESP` 而不是掐 socket（D-66）。
 8. **`verify-*.mjs` 不得写持久化文件、不得开公网端口**。靶场目录必须放系统临时目录并在结束时清理；端口取 0 让内核分配。
-9. **规则库必须是纯函数**：`lib/rules.mjs` / `lib/html-structure.mjs` / `lib/agents-consistency.mjs` 不得读写文件系统（读文件由调用方传入文本），否则无法单测、也无法解释「为什么这一条没过」。
-10. **`test-unit.mjs` 只收录 `*.test.mjs`**。`src/tests/*.test.js` 与 `run-all.js` 一类的轻量壳已删除——它们的 `runAll()` 固定返回 `passed:1`，是假成功。
+9. **规则库必须是纯函数**：`lib/rules.mjs` / `lib/html-structure.mjs` / `lib/agents-consistency.mjs` / `lib/css-colors.mjs` 不得读写文件系统（读文件由调用方传入文本），否则无法单测、也无法解释「为什么这一条没过」。
+10. **颜色基线只准降不准升**。`color-baseline.json` 记的是「历史遗留的字面量次数」，改样式时不许为了过闸门把数字调高；确实新增了字面量就该被拦下，改成 `var(--token)` 再跑 `npm run check:colors`。
+11. **`test-unit.mjs` 只收录 `*.test.mjs`**。`src/tests/*.test.js` 与 `run-all.js` 一类的轻量壳已删除——它们的 `runAll()` 固定返回 `passed:1`，是假成功。
 
 ## 4. 改动这个目录时必须做
 
@@ -58,3 +66,11 @@
 - `make-icons.mjs` 生成的 PNG 未做像素级比对，只保证尺寸与 CRC 正确。
 - `gen-deepen.mjs` / `gen-lib-ext.mjs` 是历史生成器，保留用于溯源；重跑会覆盖对应模块，**没有幂等保护**。
 - `verify-mysql.mjs` 只在无 TLS 的本地 MySQL 上跑过，`caching_sha2_password` 的完整握手路径由单测覆盖、未对真库验证。
+
+## 速查清单（改代码前扫一眼）
+
+- [ ] 是否只用 Node 内置模块（零依赖）
+- [ ] 输出是否压成几行、失败是否非零退出
+- [ ] 是否只读（写文件必须是显式 `--update` 之类）
+- [ ] 新脚本是否进了 `package.json` 与本文件表格
+- [ ] 密码 / token 是否不进日志、不进报错文案
