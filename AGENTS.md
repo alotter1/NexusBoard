@@ -67,7 +67,7 @@
   3. 提示「密码错误」——先试默认密码；仍失败点「重置演示账号密码」。演示账号在启动时会自检哈希，无法用默认密码复现即自动重建。
   4. 账号库异常（非数组、JSON 损坏）会自动视为空库并补建，不需要手动清 localStorage。
 - 单文件语法检查：`node --check <file.js>`。
-- 轻量入口：浏览器控制台执行 `import('./src/tests/run-all.js').then(m => m.runAll())`；`*.test.js` 为结构占位，不承担回归断言。
+- 真实入口只有两个：`npm run test:unit`（`node --test`，纯逻辑）与 `node src/tests/e2e-run.mjs`（无头 Edge，界面）。没有「在浏览器控制台跑一遍就算测过」的捷径——`src/tests/run-all.js` 一类的轻量壳已删除，它的 `runAll()` 只是固定返回 `passed:1`。
 - 行数统计口径：全部 `.js` / `.mjs` / `.css` / `.html`，不含 `docs/`；**以 `npm run check` 第 2 项输出为准**，本文档不重复抄具体数字（抄了就会与真实值漂移）。
 
 ## 4. 架构与状态约定

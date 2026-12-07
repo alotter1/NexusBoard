@@ -10,7 +10,9 @@
  *   src/tests/lib-*.test.mjs
  *   src/tests/*-protocol.test.mjs
  *   src/tests/db-api.test.mjs
- * 不收录 src/tests/*.test.js —— 那些是结构占位模块，不是 node:test 格式。
+ * 不收录 `*.test.js`：历史上那一批只导出 `xxx_example` / `xxx_map` 的空壳已删除。
+ * 若仓库里再出现这种名字，说明有人按旧文档命名——它不会跑也不会报错，
+ * 必须改名为 `lib-*.test.mjs` 才会被这里发现。
  */
 import { readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
