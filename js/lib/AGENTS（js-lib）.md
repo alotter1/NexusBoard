@@ -59,7 +59,7 @@
 
 ## 3. 测试要求
 
-- 每个模块都有对应用例（本目录 36 个模块全部被至少一个测试文件 `import`，可用 `grep -l "lib/<模块>.js" src/tests/*.test.mjs` 自查）。测试文件在 `src/tests/`，共 128 个 `lib-*.test.mjs`，按族命名：`lib-features-*` 35、`lib-components-*` 22、`lib-utils-*` 15、`lib-ext-*` 12、`lib-data-*` 10、`lib-deep-*` 4，其余 30 个一模块一文件。
+- 每个模块都有对应用例（本目录顶层 36 个模块全部被至少一个测试文件 `import`，可用 `grep -l "lib/<模块>.js" src/tests/*.test.mjs` 自查；`query/` 与 `import/` 子模块见各自目录的 AGENTS）。测试文件在 `src/tests/`，共 128 个 `lib-*.test.mjs`，按族命名：`lib-features-*` 35、`lib-components-*` 22、`lib-utils-*` 15、`lib-ext-*` 12、`lib-data-*` 10、`lib-deep-*` 4，其余 30 个一模块一文件。
 - 本目录模块的落点：与模块同名的单文件优先（`approval.js` → `lib-approval.test.mjs`，`export-xlsx.js` → `lib-export-xlsx.test.mjs`，`dashboard-layout.js` → `lib-dashboard-layout.test.mjs`，`risk-register.js` → `lib-risk-register.test.mjs`，`labs.js` → `lib-labs.test.mjs`）；早期模块按主题聚合在 `lib-query` / `lib-core` / `lib-import` / `lib-views` / `lib-drilldown` / `lib-db` / `lib-db-sort` / `lib-gantt-route` / `lib-recurrence` / `lib-export-ics` / `lib-diff-snapshot`；`schema.js` 的迁移链在 `lib-core.test.mjs`，启动链路与存储键单一来源在 `lib-core-runtime.test.mjs`。
 - 新增或修改导出函数时，必须同时在上述文件补用例，并保证 `npm run test:unit` 全过（当前 **2235** 条，以命令输出为准，不在此处逐项抄数）。新测试文件按 `lib-*.test.mjs` 放在 `src/tests/` 或 `*.test.mjs` 放在 `scripts/lib/`，`scripts/test-unit.mjs` 会自动发现，无需改 `package.json`。
 - `sortRows()` 的 `compare` 注入是刻意留的扩展点：任务列表沿用 JS 字典序（TC-E52 的契约），查询结果表才用 `compareCell()` 的拼音 / 数字感知规则；统一成一种会把老用例打挂，见 `docs/decisions.md` 台账 49。
