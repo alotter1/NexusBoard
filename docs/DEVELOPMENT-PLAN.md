@@ -86,7 +86,7 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 - 计划与决策：`docs/DEVELOPMENT-PLAN.md`、`docs/PROCESS.md`、`docs/decisions.md`
 - 变更与审查：`docs/changes/CHG-*.md`、`docs/review/nexusboard-review.md` 及五份分册
 - 测试证据：`src/tests/**`、`docs/e2e-results.json`、`docs/e2e/*.png`
-- 代理规约：根目录 `AGENTS.md` 与 17 份分级文件、`.codebuddy/rules/`
+- 代理规约：根目录 AGENTS.md 与 16 份分级文件（合计 17 份）、`.codebuddy/rules/`
 
 ## 8. 验收与变更控制
 
