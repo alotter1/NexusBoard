@@ -78,6 +78,7 @@ const AGENTS = [
   "src/utils/AGENTS（src-utils）.md",
   "src/tests/AGENTS（src-tests）.md",
   "src/generated/AGENTS（src-generated）.md",
+  "scripts/AGENTS（scripts）.md",
   ".codebuddy/AGENTS（codebuddy）.md",
 ];
 const missing = AGENTS.filter((p) => !existsSync(join(ROOT, p)));

@@ -1,7 +1,7 @@
 # AGENTS.md — NexusBoard 根目录规则（总纲）
 
 > 课程：《软件工程》课程设计 · 最后核对：2026-12-07
-> 作业要求：提交项目最终的各级 AGENTS.md（根文件 + 各分级文件）。本套共 16 份，文件名已标注所属目录，避免同批上传时混淆：
+> 作业要求：提交项目最终的各级 AGENTS.md（根文件 + 各分级文件）。本套共 17 份，文件名已标注所属目录，避免同批上传时混淆：
 > 1. `AGENTS.md` —— 根目录（本文件，总纲）
 > 2. `AGENTS（css）.md` —— `css/`
 > 3. `AGENTS（js）.md` —— `js/`
@@ -18,6 +18,7 @@
 > 14. `AGENTS（src-tests）.md` —— `src/tests/`
 > 15. `AGENTS（src-generated）.md` —— `src/generated/`
 > 16. `AGENTS（codebuddy）.md` —— `.codebuddy/`
+> 17. `AGENTS（scripts）.md` —— `scripts/`（工具链与服务端红线）
 
 ## 1. 项目概览
 - 项目名称：NexusBoard，看板式项目管理工作台。
@@ -31,7 +32,7 @@
   - `src/main.js`：模块入口，装配 core 模块并加载界面控制器，顺带注册 Service Worker。
   - `src/core/`：状态、存储、事件总线、路由、校验、常量。
   - `src/features/`：业务功能模块；`src/components/`：UI 组件模块；`src/data/`：数据、模式与样本；`src/utils/`：通用工具；`src/tests/`：占位测试模块、真实端到端脚本 `e2e-run.mjs` 与纯逻辑单测 `lib-*.test.mjs`；`src/generated/`：规模化占位模块。
-  - `docs/`：流程与规格——`SRS.md`（需求规格）、`DEVELOPMENT-PLAN.md`（开发计划）、`PROCESS.md`（标准流程）、`specs/`（三十五份规格与 AC）、`traceability.md`（FR→AC→用例→代码）、`changes/`（变更记录）、`decisions.md`（决策）、`review/`（审查规范总纲与五份分册，含 `04-security-selfcheck.md` 代码库安全自查与 `05-expansion-assessment.md` 扩充评估）、`e2e-results.json` 与 `e2e/`（测试报告与截图）。本目录只放文档与测试产物，不放静态样例页与草稿。
+  - `docs/`：流程与规格——`SRS.md`（需求规格）、`DEVELOPMENT-PLAN.md`（开发计划）、`PROCESS.md`（标准流程）、`specs/`（三十五份规格与 AC）、`traceability.md`（FR→AC→用例→代码）、`changes/`（变更记录）、`decisions.md`（决策）、`ARCHITECTURE.md`（分层与选型）、`review/`（审查规范总纲与五份分册，含 `04-security-selfcheck.md` 代码库安全自查与 `05-expansion-assessment.md` 扩充评估）、`e2e-results.json` 与 `e2e/`（测试报告与截图）。本目录只放文档与测试产物，不放静态样例页与草稿。
   - `.codebuddy/`：项目级 CodeBuddy 规则（`rules/*.mdc`），自动加载零依赖、状态唯一、XSS 转义、规格驱动流程等硬约束，口径与根文件一致。
   - `.github/workflows/`：CI 闸门。`verify.yml` 跑 `lint` → 单测 → `check`，另加 gitleaks 扫历史与 semgrep（只阻断 ERROR 级）。E2E 需要本机 Edge，不进 CI，仍由提交前本地执行。
 - 代码规模：约 5.4 万行（`.js` / `.mjs` / `.css` / `.html`，不含 `docs/`），**以 `npm run check` 第 2 项输出为准，不在文档里手抄数字**。其中测试脚本与单测 `src/tests/` 约 1.6 万行、纯逻辑层 `js/lib/`（含 `import/`、`query/` 子模块）约 1 万行、`src/features/` 约 6,300 行、界面控制器 `js/app.js` 约 6,270 行、`src/components/` 约 3,935 行、`scripts/` 约 4,100 行、样式约 2,560 行、`src/utils/` 约 2,400 行、`src/data/` 约 1,140 行、页面结构约 945 行，其余为结构占位模块（文件头必须含「占位」或 `@placeholder`，由 `check` 校验）。
@@ -95,7 +96,7 @@
 - **甘特依赖与时间线**：依赖路由只在 `js/lib/gantt-route.js`（`roundedPath` / `routeDependency` / `assignLanes`），**不许再写回三次贝塞尔**（`mid = max(18, gap/2)` 把所有控制点夹进同一条走廊，台账 51）；SVG 层序固定「行底 → 网格 → 今日 → 条子 → 依赖」，行底整宽矩形画在最后会盖掉所有参考线（D-41）；`renderGantt` 的 `.gantt-bar` / `.gantt-dep` / `[data-gantt-tid]` 是 TC-E36 的契约，不能改名。时间线保持 14 天 / 44px / 180px 几何，色条用独立的 `.timeline-bar`（别再用 `.gantt-bar`，那会连甘特 rect 一起绑事件）；表头日期按 `dayW` 分档跳画，逐日画会挤成一排（台账 52）。今日线要 `z-index:2` 浮在色条之上。
 
 ## 5. 分级规则与优先级
-- 本文件是总纲，规定全局硬性约束；其余 15 份分级文件只补充各自目录的本层细节。
+- 本文件是总纲，规定全局硬性约束；其余 16 份分级文件只补充各自目录的本层细节。
 - 冲突处理顺序：① 用户当面指令 > ② 离被修改文件最近的 AGENTS 文件 > ③ 根目录 `AGENTS.md`。
 - 任何分级文件都不得违背本总纲的硬性约束：零依赖、单存储键、XSS 转义、不破坏旧数据结构、代码规模精简。
 - 进入任一子目录工作前，先读本文件，再读该目录的 AGENTS 文件。
@@ -111,7 +112,7 @@
 
 ## 7. 验收清单
 - [ ] `npm run verify` 一次通过：lint 0 问题、单测 2235 条全过、`verify:dav` 22 项全过、`check` 14 项全过
-- [ ] 代码规模以 `check` 第 2 项输出为准（当前 55,191 行），无冗余填充行；占位模块均在文件头标注
+- [ ] 代码规模以 `check` 第 2 项输出为准（当前 55,180 行），无冗余填充行；占位模块均在文件头标注
 - [ ] 所有 JS 文件通过 `node --check`（已含在 `check` 内）
 - [ ] 浏览器控制台无报错，入口模块加载正常
 - [ ] `node src/tests/e2e-run.mjs` 137/137 通过，`docs/e2e-results.json` 中 failed 为 0
@@ -129,7 +130,7 @@
 - [ ] 侧栏按钮点击有按压态与涟漪，620ms 内自动清理；连点不叠加；危险按钮用红色反馈
 - [ ] 动效克制：进入视图有错峰入场、900ms 内自清，重绘不复播；开启「减少动态效果」后动画时长归零、涟漪隐藏
 - [ ] 明暗主题均可读，1440 / 1100 / 960 宽度下无元素重叠遮挡，1100×820 下侧栏最后一节不被裁切
-- [ ] 16 份带目录标注的 AGENTS 文件齐全且内容同步
+- [ ] 17 份带目录标注的 AGENTS 文件齐全且内容同步
 
 ## 8. 边界
 - 流程口径见 `docs/PROCESS.md`：六步六闸门，`trivial` / `normal` / `major` 三条通道，中间任何一步不得跳过；跳过的判定由 `npm run check` 的第 9～12 项机器执行。
