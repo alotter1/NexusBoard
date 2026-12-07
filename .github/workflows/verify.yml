@@ -26,7 +26,7 @@ jobs:
         run: node scripts/lint.mjs
       - name: 纯逻辑单测
         run: npm run test:unit
-      - name: 项目自检（13 项）
+      - name: 项目自检（15 项；CI 下不校验 E2E 报告新鲜度）
         run: node scripts/check.mjs
 
   secrets:

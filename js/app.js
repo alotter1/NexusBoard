@@ -4,45 +4,47 @@
  * ============================================================ */
 "use strict";
 
-import { compileQuery, formatQueryError } from "./lib/query/index.js?v=20261203o";
-import { criticalPath } from "./lib/dag.js?v=20261203o";
-import { renderMarkdown } from "./lib/markdown.js?v=20261203o";
-import { migrateSnapshot, CURRENT_VERSION } from "./lib/schema.js?v=20261203o";
-import { runRules, validateRule, describeRule, TRIGGERS, ACTIONS, CONDITION_FIELDS } from "./lib/automation.js?v=20261203o";
-import { auditProject, summarize as summarizeHealth, autoFix } from "./lib/health.js?v=20261203o";
-import { summarize as summarizeWork, formatWeekly, weekRange, formatDuration, activeSeconds } from "./lib/worklog.js?v=20261203o";
-import { validateDef, keyFromLabel, coerceValue, missingRequired, cardChips, FIELD_TYPES } from "./lib/customfields.js?v=20261203o";
-import { checkTransition, normalizeWorkflow, REQUIRE_FIELDS, fieldLabel } from "./lib/workflow.js?v=20261203o";
+/* 模块说明符里一律不带 ?v=：同一个文件被两种写法加载，浏览器会当成两个模块实例，
+   各自跑一遍顶层代码。缓存失效只靠 index.html 的入口版本串 + serve 的 no-store。 */
+import { compileQuery, formatQueryError } from "./lib/query/index.js";
+import { criticalPath } from "./lib/dag.js";
+import { renderMarkdown } from "./lib/markdown.js";
+import { migrateSnapshot, CURRENT_VERSION } from "./lib/schema.js";
+import { runRules, validateRule, describeRule, TRIGGERS, ACTIONS, CONDITION_FIELDS } from "./lib/automation.js";
+import { auditProject, summarize as summarizeHealth, autoFix } from "./lib/health.js";
+import { summarize as summarizeWork, formatWeekly, weekRange, formatDuration, activeSeconds } from "./lib/worklog.js";
+import { validateDef, keyFromLabel, coerceValue, missingRequired, cardChips, FIELD_TYPES } from "./lib/customfields.js";
+import { checkTransition, normalizeWorkflow, REQUIRE_FIELDS, fieldLabel } from "./lib/workflow.js";
 import {
   pushNotification, visibleTo, unreadCount, markAllRead, markRead,
   mentionNotifications, dueReminders, mergeNotifications, fmtNotificationTime,
-} from "./lib/notifications.js?v=20261203o";
-import { createHistory } from "./lib/history.js?v=20261203o";
-import { normalizeApproval, availableActions, applyAction, approvalBadge, APPROVAL_ACTIONS, APPROVAL_LABEL, APPROVAL_TONE } from "./lib/approval.js?v=20261203o";
-import { buildWorkbook, xlsxFilename } from "./lib/export-xlsx.js?v=20261203o";
-import { normalizeLayout, orderFor, moveCard, toggleHidden, resetLayout, isVisible, summarize as summarizeLayout, DASHBOARD_CARDS } from "./lib/dashboard-layout.js?v=20261207a";
-import { collectRisks, summarize as summarizeRisks, topRisks, LEVEL_LABEL, LEVEL_TONE, KINDS } from "./lib/risk-register.js?v=20261207a";
-import { parseDocument, buildDraft, mergeDrafts, docSummary, KIND_META } from "./lib/import/index.js?v=20261203o";
-import { toIsoDate } from "./lib/import/draft.js?v=20261203o";
+} from "./lib/notifications.js";
+import { createHistory } from "./lib/history.js";
+import { normalizeApproval, availableActions, applyAction, approvalBadge, APPROVAL_ACTIONS, APPROVAL_LABEL, APPROVAL_TONE } from "./lib/approval.js";
+import { buildWorkbook, xlsxFilename } from "./lib/export-xlsx.js";
+import { normalizeLayout, orderFor, moveCard, toggleHidden, resetLayout, isVisible, summarize as summarizeLayout, DASHBOARD_CARDS } from "./lib/dashboard-layout.js";
+import { collectRisks, summarize as summarizeRisks, topRisks, LEVEL_LABEL, LEVEL_TONE, KINDS } from "./lib/risk-register.js";
+import { parseDocument, buildDraft, mergeDrafts, docSummary, KIND_META } from "./lib/import/index.js";
+import { toIsoDate } from "./lib/import/draft.js";
 import {
   EMPTY_FILTERS, MAX_SAVED_VIEWS, MAX_NAME_LEN,
   sanitizeFilters, sanitizeSort, sanitizeName, normalizeViewList, sameView,
   isEmptyFilters, describeFilters, defaultViewName, captureView, uniqueName,
   toRemoteState,
-} from "./lib/views.js?v=20261203o";
-import { sortRows, paginate, friendlyColumn } from "./lib/db-sort.js?v=20261203o";
-import { toCanvasPoint, hitChart, legendHitRects, resolveDrill } from "./lib/drilldown.js?v=20261203o";
-import { routeDependency, assignLanes } from "./lib/gantt-route.js?v=20261203o";
-import { tableCatalog, buildBootstrapStatements } from "./lib/db-sql.js?v=20261203o";
+} from "./lib/views.js";
+import { sortRows, paginate, friendlyColumn } from "./lib/db-sort.js";
+import { toCanvasPoint, hitChart, legendHitRects, resolveDrill } from "./lib/drilldown.js";
+import { routeDependency, assignLanes } from "./lib/gantt-route.js";
+import { tableCatalog, buildBootstrapStatements } from "./lib/db-sql.js";
 import {
   DEFAULT_DB_CONFIG, DB_PRESETS, QUERY_PRESETS, sanitizeDbConfig, validateDbConfig,
   parseConnectionText, maskDbConfig, explainDbError, guardQuery, wizardProgress,
-} from "./lib/db-wizard.js?v=20261203o";
-import { describeRule as describeRecurRule, nextOccurrence } from "./lib/recurrence.js?v=20261203q";
-import { buildTaskIcs } from "./lib/export-ics.js?v=20261203q";
-import { diffSnapshots, summarizeDiff, previewDiff, isDestructive } from "./lib/diff-snapshot.js?v=20261203q";
-import { LAB_TOOLS, runLab, runAllLabs, isLabTool, sampleFor, labClock } from "./lib/labs.js?v=20261203s";
-import { KEYS } from "../src/utils/storage-keys.js?v=20261208a";
+} from "./lib/db-wizard.js";
+import { describeRule as describeRecurRule, nextOccurrence } from "./lib/recurrence.js";
+import { buildTaskIcs } from "./lib/export-ics.js";
+import { diffSnapshots, summarizeDiff, previewDiff, isDestructive } from "./lib/diff-snapshot.js";
+import { LAB_TOOLS, runLab, runAllLabs, isLabTool, sampleFor, labClock } from "./lib/labs.js";
+import { KEYS } from "../src/utils/storage-keys.js";
 
 /* ---------- 常量 ---------- */
 const STORE_KEY = KEYS.state;

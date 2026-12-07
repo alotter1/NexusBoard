@@ -1,6 +1,6 @@
 # NexusBoard 开发计划
 
-> 文档编号：DEV-PLAN ｜ 版本：1.0 ｜ 日期：2026-12-05 ｜ 状态：已评审
+> 文档编号：DEV-PLAN ｜ 版本：1.1 ｜ 日期：2026-12-08 ｜ 状态：已评审
 > 适用范围：软件工程课程设计全过程；配套 `docs/PROCESS.md`（六阶段流程）、`docs/SRS.md`（需求）、`docs/traceability.md`（追溯矩阵）
 
 ## 1. 计划目标
@@ -24,6 +24,9 @@
 | M10 评审补齐 | 2026-12-05 | CHG-21：独立 SRS、开发计划、评审规范分册、项目级 CodeBuddy 规则 | `docs/SRS.md`、本文档、`docs/review/` 分册、`.codebuddy/rules/` | 已完成 |
 | M11 一致性闸门与算法模块 | 2026-12-05 | CHG-22：修 A 类漂移、check 第 13 项、recurrence / ICS / diff、doctor 与单测发现器 | `scripts/lib/agents-consistency.mjs`、`js/lib/recurrence.js`、`js/lib/export-ics.js`、`js/lib/diff-snapshot.js`、`scripts/doctor.mjs`、SPEC-19 | 已完成 |
 | M12 算法模块接入界面 | 2026-12-05 | CHG-23：任务弹窗重复规则、侧栏 ICS 导出、载入远端前差异预览 | `index.html`、`js/app.js`、`css/style.css`、SPEC-19 AC-19-13～15、TC-E73～E75 | 已完成 |
+| M13 能力模块与真实链路 | 2026-12-05 | CHG-2026-12-05-04～12：MySQL 与 TLS 真实实例实证、公式 / 报表 / 流程可视化 / 路线图 / 容量、高级图表、格式扩展、搜索索引、甘特基线、番茄钟、模板、校验器 | `js/lib/` 新增十一个模块、`scripts/mysql.mjs`、SPEC-20～SPEC-31 | 已完成 |
+| M14 评审收口与安全 | 2026-12-07 | CHG-20261207-01～07：代码库安全闸门、审批流与 XLSX、仪表盘布局与风险登记、WebDAV 真实链路、动效统一、清占位与建立版本库 | `scripts/lib/rules.mjs`、`js/lib/approval.js`、`js/lib/risk-register.js`、`scripts/verify-dav.mjs`、`.github/workflows/verify.yml`、SPEC-32～SPEC-35 | 已完成 |
+| M15 规约与界面收口 | 2026-12-08 | CHG-20261208-01～04：AGENTS 矛盾修正、速查与机器校验、登录层重构、全仓体检修正 | `docs/CONVENTIONS.md`、`docs/BOUNDARY-CASES.md`、`scripts/color-baseline.mjs`、`scripts/lib/agents-manifest.mjs`、`index.html`、`css/style.css` | 已完成 |
 
 ## 3. 工作分解（WBS）
 
@@ -34,7 +37,7 @@
 | 3 | 数据契约 | 快照版本规则 | `js/lib/schema.js` 迁移链 | v1～v6 旧快照可读；重复迁移幂等 |
 | 4 | 纯逻辑 | 判定 / 汇总 / 解析需求 | `js/lib/**` 与对应单测 | 可在 `node --test` 直接验证；不碰 DOM |
 | 5 | 界面与交互 | 逻辑层 API | `js/app.js`、`index.html`、`css/style.css` | 状态唯一、`esc()` 转义、完成状态语义一致 |
-| 6 | 工具链 | 零依赖约束 | `scripts/check.mjs`、`lint.mjs`、`serve.mjs` | 13 项检查通过；启动器 detached + unref |
+| 6 | 工具链 | 零依赖约束 | `scripts/check.mjs`、`lint.mjs`、`serve.mjs` | 15 项检查通过；启动器 detached + unref |
 | 7 | 文档与审查 | 改动 diff | `docs/review/` 结论、变更记录结果段 | 按风险分级走完对应节；无越界 |
 | 8 | 归档 | 验证与审查结果 | 追溯矩阵状态、CHG 结果段 | 数字来自命令输出，不留占位语 |
 
@@ -60,7 +63,7 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 | 运行时 | 浏览器原生 ES Module + Canvas；无框架、无构建、无 CDN |
 | 服务端脚本 | Node.js 内置模块（`http` / `net` / `crypto` / `fs`），零第三方包 |
 | 测试 | `node --test` 单测、CDP 驱动的 `src/tests/e2e-run.mjs`、`node --experimental-test-coverage` |
-| 静态检查 | `npm run lint`、`npm run check`（13 项闸门） |
+| 静态检查 | `npm run lint`、`npm run check`（15 项闸门） |
 | 启动 | `NexusBoard.vbs`（应用窗口）/ `启动NexusBoard.cmd`（排障） |
 
 ## 6. 风险与应对
@@ -79,24 +82,25 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 
 - 运行入口：`index.html`、`src/main.js`、`NexusBoard.vbs`、`启动NexusBoard.cmd`
 - 源码：`js/app.js`、`js/lib/**`、`css/style.css`、`scripts/**`、`src/**`
-- 规格与需求：`docs/SRS.md`、`docs/specs/SPEC-01～18.md`、`docs/traceability.md`
+- 规格与需求：`docs/SRS.md`、`docs/specs/SPEC-01～35.md`、`docs/traceability.md`
 - 计划与决策：`docs/DEVELOPMENT-PLAN.md`、`docs/PROCESS.md`、`docs/decisions.md`
 - 变更与审查：`docs/changes/CHG-*.md`、`docs/review/nexusboard-review.md` 及五份分册
 - 测试证据：`src/tests/**`、`docs/e2e-results.json`、`docs/e2e/*.png`
-- 代理规约：根目录 `AGENTS.md` 与 15 份分级文件、`.codebuddy/rules/`
+- 代理规约：根目录 `AGENTS.md` 与 17 份分级文件、`.codebuddy/rules/`
 
 ## 8. 验收与变更控制
 
-- 验收命令：`npm run verify` + `npm run test:e2e`；要求 lint 0、单测全过、check 13 项全过、E2E 全过。
+- 验收命令：`npm run verify` + `npm run test:e2e`；要求 lint 0、单测全过、check 15 项全过、E2E 全过。
 - 任何 FR 变更：先改 `docs/SRS.md` 与对应 SPEC 的 AC，再改 `docs/traceability.md`，最后改代码。
 - 任何 normal / major 改动：先 `npm run change -- "标题" [--channel=...]` 生成记录，再动手。
 - 计划调整：里程碑日期或范围变化时更新本文档第 2 节，并在对应 CHG 的「为什么」段说明原因。
 
 ## 9. 当前状态与后续计划
 
-截至 2026-12-05，M0～M10 全部完成，最近一轮验证为 lint 0（141 文件）、单测 323/323、E2E 75/75、check 13 项全过。后续如继续开发，按优先级排列的候选工作：
+截至 2026-12-08，M0～M15 全部完成。最近一轮验证：lint 0（163 文件）、单测 2242 条全过、WebDAV 链路 22 项全过、check 15 项全过、E2E 138/138。后续如继续开发，按优先级排列的候选工作：
 
-1. 用真实 MySQL 实例与 TLS 完成接入验证（当前只覆盖 mock 与 HTTP 接口）。
-2. 扩大查询结果集上限，消除 200 行截断带来的本地排序 / 翻页边界。
-3. 在 1100 / 960 宽度下人工复核盒子高度与图例可读性。
-4. 为新增数据源或视图补规格、AC、用例与对应目录 AGENTS，保持六步闭环。
+1. 补「21MB 导入被拒」的端到端用例：`docs/BOUNDARY-CASES.md` 第 8 项目前只有人工口径，缺 AC 与 TC-E。
+2. 触屏设备上的密码可见性按钮命中区只有 28×28，低于 44px 的通行建议；需真机复核后再决定是否放大。
+3. Safari / Firefox 未做像素级比对：Canvas 圆环、入场动画与视图过渡只在 Chromium 内核下取证。
+4. `npm run bench` 不进闸门：渲染耗时阈值跨机器不稳定，只作参考，不作阻断。
+5. 行级覆盖率仍未引入（零依赖约束下不引 c8），覆盖率只能按模块级口径统计。

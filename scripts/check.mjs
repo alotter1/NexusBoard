@@ -5,7 +5,7 @@
  * 只读，不修改任何文件。
  */
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
-import { join, relative, dirname, resolve, extname } from "node:path";
+import { join, relative, dirname, resolve, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { scanSecrets } from "./lib/rules.mjs";
@@ -128,14 +128,49 @@ const refs = [cssTag, jsTag, appImport];
 const missingRefs = refs.filter((m) => !m || !existsSync(join(ROOT, m[1]))).map((m) => (m ? m[1] : "未找到引用"));
 const versions = [...new Set(refs.filter(Boolean).map((m) => m[2] || "无"))];
 const refsOk = missingRefs.length === 0 && versions.length === 1;
+
+/* 5b. 同一文件不得有两种加载写法。
+   浏览器按 URL 缓存模块：`lib/x.js?v=a` 与 `lib/x.js` 是两个模块实例，顶层代码会各跑一遍。
+   这不是理论问题——2026-12-08 全仓体检时 6 个模块被双份加载（dag / approval /
+   dashboard-layout / import-draft / recurrence / storage-keys）。当时它们只有常量，
+   没有状态可分裂，但任何一天有人在顶层加一个缓存，两个实例就会各存一份。
+   版本串只准出现在入口链：index.html → src/main.js → js/app.js。 */
+const moduleGraph = (() => {
+  const seenFile = new Map(); // 文件 → 它被请求过的 URL 集合
+  const seenUrl = new Set();
+  const queue = [["src/main.js", "src/main.js"]];
+  while (queue.length) {
+    const [file, url] = queue.pop();
+    if (!existsSync(join(ROOT, file))) continue;
+    if (!seenFile.has(file)) seenFile.set(file, new Set());
+    seenFile.get(file).add(url);
+    const text = readFileSync(join(ROOT, file), "utf8");
+    for (const m of text.matchAll(/(?:import|export)[^;\n]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+      const raw = m[1] || m[2];
+      if (!raw || !raw.startsWith(".")) continue;
+      const spec = raw.split("?")[0];
+      const abs = normalize(join(dirname(file), spec)).replace(/\\/g, "/");
+      const nextUrl = `${abs}?${raw.split("?")[1] || ""}`;
+      if (seenUrl.has(nextUrl)) continue;
+      seenUrl.add(nextUrl);
+      queue.push([abs, nextUrl]);
+    }
+  }
+  const dupes = [];
+  for (const [file, urls] of seenFile) if (urls.size > 1) dupes.push(`${file} 被以 ${urls.size} 种写法加载`);
+  return { files: seenFile.size, dupes };
+})();
+
 add(
-  refsOk,
+  refsOk && moduleGraph.dupes.length === 0,
   "入口与版本串",
   missingRefs.length
     ? `引用缺失：${missingRefs.join("、")}`
-    : versions.length === 1
-      ? `index.html + main.js 共 3 处引用，版本串 ${versions[0]}`
-      : `版本串不一致：${versions.join(" / ")}`
+    : versions.length > 1
+      ? `版本串不一致：${versions.join(" / ")}`
+      : moduleGraph.dupes.length
+        ? `模块被重复加载：${moduleGraph.dupes.slice(0, 3).join("；")}`
+        : `index.html + main.js 共 3 处引用，版本串 ${versions[0]}；${moduleGraph.files} 个可达模块各只有一种写法`
 );
 
 /* 6. 零外链（硬约束：不引 CDN、不引外部字体） */
@@ -174,7 +209,11 @@ add(
         : "仓库无密钥；导出仅含 projects / columns / tasks"
 );
 
-/* 8. 端到端：结果存在、全绿、且晚于源码改动 */
+/* 8. 端到端：结果存在、全绿、且晚于源码改动
+   CI 上没有浏览器，E2E 由提交前本地跑；那里只核对「报告全绿且条数够」，
+   不拿 mtime 判新鲜度——checkout 出来的文件 mtime 全是当前时间，判了必红。
+   本地仍严格：改了 js / css / index.html 就必须重跑。 */
+const inCi = process.env.CI === "true" || process.env.CI === "1";
 let e2eOk = false;
 let e2eDetail = "缺少 docs/e2e-results.json";
 const reportPath = join(ROOT, "docs/e2e-results.json");
@@ -185,13 +224,15 @@ if (existsSync(reportPath)) {
   const ranAt = Date.parse(report.ranAt || 0);
   if (report.failed > 0 || report.passed !== report.total) {
     e2eDetail = `报告为 ${report.passed}/${report.total}，failed ${report.failed}`;
-  } else if (!ranAt || ranAt + 2000 < newest) {
+  } else if (!inCi && (!ranAt || ranAt + 2000 < newest)) {
     e2eDetail = "源码比报告新，需重跑 node src/tests/e2e-run.mjs";
   } else if (report.total < 20) {
     e2eDetail = `用例数 ${report.total}，少于约定的 20 条`;
   } else {
     e2eOk = true;
-    e2eDetail = `${report.passed}/${report.total} 通过，报告晚于源码改动`;
+    e2eDetail = inCi
+      ? `${report.passed}/${report.total} 通过（CI 不校验新鲜度：E2E 需本机浏览器）`
+      : `${report.passed}/${report.total} 通过，报告晚于源码改动`;
   }
 }
 add(e2eOk, "端到端回归", e2eDetail);
