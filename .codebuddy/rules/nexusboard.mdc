@@ -1,0 +1,36 @@
+---
+description: NexusBoard 项目全局规约：零依赖、单存储键、状态唯一、XSS 转义、规格驱动流程
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# NexusBoard 全局规则
+
+本项目的权威规约是根目录 `AGENTS.md`；本文件只做自动加载摘要，冲突时以根 `AGENTS.md` 与用户当面指令为准。
+
+## 技术红线
+
+- 原生 HTML / CSS / JavaScript（ES Module），零框架、零构建、零第三方运行时依赖、无 CDN。
+- 服务端脚本只用 Node 内置模块；浏览器不直接开原始 TCP，数据库请求走同源 `POST /__nexusboard/db/*`。
+- 运行时入口只有 `index.html` → `src/main.js` → `js/app.js`；`docs/` 不被运行时引用。
+
+## 状态与存储
+
+- `state` 是唯一数据源；修改必须走「改 state → `save()` → `renderAll()`」。
+- 持久化键 `nexusboard.v1` 语义不得变更；账号、会话、数据源分别用 `nexusboard.accounts.v1` / `nexusboard.session.v1` / `nexusboard.datasource.v1`。
+- 旧快照统一经 `js/lib/schema.js` 链式迁移，只补缺失、不改已有值、重复执行幂等。
+- 用户输入进入 `innerHTML` 前必须经 `esc()`；口令 SHA-256 加盐，不落明文、不进日志与导出。
+
+## 架构分工
+
+- 可写成「输入 → 输出」的判定（查询、拓扑、规则、流转、工时、通知、体检、Markdown、迁移、撤销）必须放 `js/lib/`，`app.js` 只取数、调用、写回 state 并渲染。
+- 自动化规则与流转校验先校验后落库；撤销栈是快照式，仅内存保留最近 30 步。
+- 新增功能必须同时提供模块文件、测试文件、对应目录 AGENTS 文件与规格 / 矩阵同步。
+
+## 开发流程
+
+- 六步：规格 → 计划 → 实现 → 验证 → 审查 → 归档，不得跳过。
+- 通道：`trivial` ≤10 行且不改行为；`normal` 改一个特性内部实现；`major` 新增 / 修改 FR、改存储、碰敏感路径。
+- 动手前先用 `npm run change -- "标题" [--channel=normal|major]` 建变更记录。
+- 验收：`npm run verify`（lint + 单测 + 13 项 check）与 `npm run test:e2e`；改过运行时文件必须重跑 E2E。
+- 审查口径见 `docs/review/nexusboard-review.md` 及其三个分册，评审员只判越界。

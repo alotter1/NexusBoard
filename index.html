@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NexusBoard · 项目工作台 — 轻量、专注的看板项目管理工作台">
+<title>NexusBoard · 项目工作台</title>
+<!-- 内联图标：应用窗口与任务栏用它显示 N 标记，不依赖外部文件 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b6ef5'/%3E%3Cpath d='M20 46V18l24 28V18' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<!-- PWA：可安装、可离线。图标由 scripts/make-icons.mjs 生成，改图形后重跑即可 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b6ef5">
+<meta name="application-name" content="NexusBoard">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css?v=20261207a">
+</head>
+<body>
+<div id="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-mark" aria-hidden="true">N</div>
+      <div class="logo-text">
+        <strong>NexusBoard</strong>
+        <span>项目工作台</span>
+      </div>
+    </div>
+
+    <!-- 中间区独立滚动：窗口矮时也不会把用户卡片和底部工具按钮挤出视野 -->
+    <div class="side-scroll">
+    <div class="side-block">
+      <div class="side-label">工作空间</div>
+      <nav class="side-nav" aria-label="视图导航">
+        <button class="nav-item active" data-view="board" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+          <span class="nav-label">看板视图</span>
+        </button>
+        <button class="nav-item" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+          <span class="nav-label">数据仪表盘</span>
+        </button>
+        <button class="nav-item" data-view="timeline" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14M13 5v14"/></svg>
+          <span class="nav-label">时间线</span>
+        </button>
+        <button class="nav-item" data-view="gantt" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7M4 12h11M4 18h5"/><path d="M14 6h6M18 12h2M12 18h8"/></svg>
+          <span class="nav-label">甘特与依赖</span>
+        </button>
+        <button class="nav-item" data-view="calendar" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <span class="nav-label">日历视图</span>
+        </button>
+        <button class="nav-item" data-view="list" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+          <span class="nav-label">任务列表</span>
+        </button>
+        <button class="nav-item" data-view="team" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.6c2 .7 3 2.4 3 5.4"/></svg>
+          <span class="nav-label">团队视图</span>
+        </button>
+        <button class="nav-item" data-view="import" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <span class="nav-label">识图建计划</span>
+        </button>
+        <button class="nav-item" data-view="archive" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v4H3z"/><path d="M5 10v9h14v-9"/><path d="M10 14h4"/></svg>
+          <span class="nav-label">归档箱</span>
+        </button>
+        <button class="nav-item" data-view="db" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>
+          <span class="nav-label">MySQL 接入</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- 保存的视图放在项目列表之前：它是「一键回到某个视角」的入口，
+         矮屏下先于项目列表可见，不必滚动才能用 -->
+    <div class="side-section side-saved">
+      <div class="side-section-title">
+        <span id="savedViewsTitle">保存的视图</span>
+        <button class="icon-btn tiny" id="btnSaveViewSide" title="保存当前视图" type="button" aria-label="保存当前视图">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <ul class="saved-view-list" id="savedViewList" aria-labelledby="savedViewsTitle"></ul>
+    </div>
+
+    <div class="side-section">
+      <div class="side-section-title">
+        <span>项目列表</span>
+        <button class="icon-btn tiny" id="btnAddProject" title="新建项目" type="button" aria-label="新建项目">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <ul class="project-list" id="projectList"></ul>
+    </div>
+    </div>
+
+    <div class="user-chip" id="userChip">
+      <span class="avatar" id="currentUserAvatar">?</span>
+      <span class="user-meta"><strong id="currentUser">未登录</strong><small>本地账号</small></span>
+    </div>
+
+    <div class="side-footer">
+      <button class="icon-btn" id="btnTheme" title="切换主题" type="button" aria-label="切换主题"><span id="themeIcon">🌙</span></button>
+      <button class="icon-btn" id="btnExport" title="导出数据 JSON" type="button" aria-label="导出数据">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>
+      </button>
+      <button class="icon-btn" id="btnImport" title="导入数据 JSON" type="button" aria-label="导入数据">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg>
+      </button>
+      <button class="icon-btn danger" id="btnReset" title="清空所有数据" type="button" aria-label="重置数据">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnExportCsv" title="导出当前项目 CSV 报表" type="button" aria-label="导出 CSV 报表">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>
+      </button>
+      <button class="icon-btn" id="btnExportIcs" title="导出当前项目任务为 .ics 日历" type="button" aria-label="导出日历">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnExportXlsx" title="导出当前项目 XLSX 工作簿" type="button" aria-label="导出 XLSX">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 10v10M3 15h5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnPrint" title="打印当前视图 / 存为 PDF" type="button" aria-label="打印">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 17h10v4H7z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnDataSource" title="数据源 / 数据库接入" type="button" aria-label="数据源">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLogout" title="退出登录" type="button" aria-label="退出登录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M8 12h10"/></svg>
+      </button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <div class="side-footnote"><span id="dsBadge" data-state="ready">浏览器本地 · 已就绪</span></div>
+  </aside>
+
+  <!-- 主区域 -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="title-stack">
+          <div class="eyebrow">NEXUSBOARD / WORKSPACE</div>
+          <h1 id="viewTitle">看板视图</h1>
+          <p class="topbar-subtitle">让每一件事都有清晰的位置与进度</p>
+        </div>
+        <span class="badge" id="taskCount">0 任务</span>
+      </div>
+      <div class="topbar-tools">
+        <div class="search-wrap">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input type="text" id="searchInput" placeholder="搜索任务，或输入 priority = high AND tag in (bug)" autocomplete="off" spellcheck="false">
+            <kbd class="kbd">/</kbd>
+          </div>
+          <p class="query-hint" id="queryHint" hidden></p>
+        </div>
+        <button class="icon-btn notif-btn" id="btnNotif" type="button" title="通知中心" aria-label="通知中心">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+          <span class="notif-badge" id="notifBadge" hidden>0</span>
+        </button>
+        <button class="icon-btn" id="btnHub" type="button" title="扩展中心：自动化 / 字段 / 流转 / 体检 / 审计 / 周报" aria-label="扩展中心">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+        </button>
+        <button class="icon-btn palette-btn" id="btnPalette" type="button" title="命令面板（Ctrl + K）" aria-label="打开命令面板">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a3 3 0 0 0 0 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h2"/><path d="M15 4h2"/></svg>
+        </button>
+        <div class="select-wrap">
+          <select id="filterPriority" title="按优先级筛选" aria-label="按优先级筛选">
+            <option value="">全部优先级</option>
+            <option value="low">低优先级</option>
+            <option value="medium">中优先级</option>
+            <option value="high">高优先级</option>
+            <option value="urgent">紧急</option>
+          </select>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="select-wrap">
+          <select id="filterTag" title="按标签筛选" aria-label="按标签筛选">
+            <option value="">全部标签</option>
+          </select>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <label class="checkbox-label" title="只看已分配负责人的任务">
+          <input type="checkbox" id="filterMine">
+          <span>只看我的</span>
+        </label>
+        <!-- 筛选非空时亮起：否则回来后只剩几张卡片，会误以为数据丢了 -->
+        <button class="filter-chip" id="filterChip" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+          <span id="filterChipText">筛选中</span>
+          <span class="filter-chip-x" aria-hidden="true">✕</span>
+        </button>
+        <button class="btn ghost save-view-btn" id="btnSaveView" type="button" title="把当前视图、筛选条件与列表排序存成快捷入口">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span class="btn-text">存视图</span>
+        </button>
+        <button class="btn primary" id="btnNewTask" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          新建任务
+        </button>
+      </div>
+    </header>
+
+    <!-- 通知中心：右上角铃铛的下拉面板 -->
+    <div class="notif-panel" id="notifPanel" hidden>
+      <div class="notif-head">
+        <strong>通知</strong>
+        <button class="btn ghost notif-read-all" id="btnNotifRead" type="button">全部已读</button>
+      </div>
+      <ul class="notif-list" id="notifList"></ul>
+    </div>
+
+    <!-- 看板视图 -->
+    <section class="view view-board" id="view-board">
+      <div class="board" id="board"></div>
+      <button class="btn ghost add-column-btn" id="btnAddColumn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        添加列
+      </button>
+    </section>
+
+    <!-- 批量操作条：选中卡片后浮现；fixed 定位，看板与列表共用 -->
+    <div class="batch-bar" id="batchBar" role="toolbar" aria-label="批量操作" hidden>
+      <span class="batch-count">已选 <strong id="batchCount">0</strong> 项</span>
+      <select id="batchColumn" aria-label="批量移动到列"></select>
+      <button class="btn" id="batchMove" type="button">移动</button>
+      <select id="batchPriority" aria-label="批量设置优先级">
+        <option value="">改优先级…</option>
+        <option value="low">低</option>
+        <option value="medium">中</option>
+        <option value="high">高</option>
+        <option value="urgent">紧急</option>
+      </select>
+      <button class="btn" id="batchArchive" type="button">归档</button>
+      <button class="btn danger" id="batchDelete" type="button">删除</button>
+      <button class="btn ghost" id="batchClear" type="button">取消选择</button>
+    </div>
+
+    <!-- 仪表盘视图 -->
+    <section class="view view-dashboard" id="view-dashboard" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">OVERVIEW</div>
+          <h2>项目数据概览</h2>
+        </div>
+        <div class="head-actions">
+          <span class="section-hint">基于当前项目的实时统计 · 点图表或数字看明细</span>
+          <button class="btn ghost" id="btnDashReset" type="button" hidden>重置</button>
+          <button class="btn ghost" id="btnDashLayout" type="button" aria-pressed="false">布局</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card" data-stat="total" tabindex="0" role="button" aria-label="查看总任务数的任务明细">
+          <div class="stat-top"><span class="stat-label">总任务数</span><span class="stat-icon">◎</span></div>
+          <div class="stat-value" id="statTotal">0</div>
+          <canvas class="spark" id="sparkTotal" data-chart-anim="sweep" width="160" height="36"></canvas>
+        </div>
+        <div class="stat-card" data-stat="done" tabindex="0" role="button" aria-label="查看已完成的任务明细">
+          <div class="stat-top"><span class="stat-label">已完成</span><span class="stat-icon">✓</span></div>
+          <div class="stat-value accent-green" id="statDone">0</div>
+          <canvas class="spark" id="sparkDone" data-chart-anim="sweep" width="160" height="36"></canvas>
+        </div>
+        <div class="stat-card" data-stat="active" tabindex="0" role="button" aria-label="查看进行中的任务明细">
+          <div class="stat-top"><span class="stat-label">进行中</span><span class="stat-icon">◐</span></div>
+          <div class="stat-value accent-blue" id="statActive">0</div>
+          <canvas class="spark" id="sparkActive" data-chart-anim="sweep" width="160" height="36"></canvas>
+        </div>
+        <div class="stat-card" data-stat="overdue" tabindex="0" role="button" aria-label="查看已逾期的任务明细">
+          <div class="stat-top"><span class="stat-label">已逾期</span><span class="stat-icon">!</span></div>
+          <div class="stat-value accent-red" id="statOverdue">0</div>
+          <canvas class="spark" id="sparkOverdue" data-chart-anim="sweep" width="160" height="36"></canvas>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card" data-card="status">
+          <h3>状态分布</h3>
+          <canvas id="chartStatus" data-chart-anim="spin" width="420" height="260"></canvas>
+        </div>
+        <div class="chart-card" data-card="priority">
+          <h3>优先级分布</h3>
+          <canvas id="chartPriority" data-chart-anim="grow" width="420" height="260"></canvas>
+        </div>
+        <div class="chart-card" data-card="trend">
+          <h3>最近 7 天完成趋势</h3>
+          <canvas id="chartTrend" data-chart-anim="sweep" width="420" height="260"></canvas>
+        </div>
+        <div class="chart-card" data-card="assignee">
+          <h3>成员负载</h3>
+          <canvas id="chartAssignee" data-chart-anim="grow" width="420" height="260"></canvas>
+        </div>
+      </div>
+
+      <div class="section-head detail-head">
+        <div>
+          <div class="eyebrow">INSIGHTS</div>
+          <h2>深度分析</h2>
+        </div>
+        <span class="section-hint">完成质量、任务流动与优先级压力</span>
+      </div>
+      <div class="insight-grid">
+        <div class="chart-card highlight-card" data-card="completion">
+          <h3>任务完成率</h3>
+          <div class="donut-wrap">
+            <canvas id="chartCompletion" data-chart-anim="spin" width="260" height="260"></canvas>
+          </div>
+          <div class="donut-legend">
+            <span><i class="legend-dot done"></i> 已完成</span>
+            <span><i class="legend-dot active"></i> 进行中</span>
+          </div>
+        </div>
+        <div class="chart-card wide-card" data-card="flow">
+          <h3>近 14 天任务流动</h3>
+          <canvas id="chartFlow" data-chart-anim="sweep" width="560" height="270"></canvas>
+          <div class="chart-legend">
+            <span><i class="legend-dot active"></i> 新建任务</span>
+            <span><i class="legend-dot done"></i> 完成任务</span>
+          </div>
+        </div>
+        <div class="chart-card" data-card="heatmap">
+          <h3>优先级 × 阶段热力图</h3>
+          <canvas id="chartHeatmap" data-chart-anim="grid" width="440" height="270"></canvas>
+          <div class="chart-legend"><span>颜色越深，该阶段的任务越密集</span></div>
+        </div>
+      </div>
+
+      <div class="section-head detail-head">
+        <div>
+          <div class="eyebrow">FORECAST</div>
+          <h2>进度预测</h2>
+        </div>
+        <span class="section-hint">按近 14 天完成速度推算剩余工作量</span>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card wide-card" data-card="burndown">
+          <h3>燃尽图</h3>
+          <canvas id="chartBurndown" data-chart-anim="sweep" width="560" height="270"></canvas>
+          <div class="chart-legend">
+            <span><i class="legend-dot active"></i> 实际剩余</span>
+            <span><i class="legend-dot ideal"></i> 理想进度</span>
+          </div>
+        </div>
+        <div class="chart-card" data-card="cycle">
+          <h3>任务周期分布</h3>
+          <canvas id="chartCycle" data-chart-anim="rise" width="420" height="270"></canvas>
+          <p class="chart-note" id="cycleNote"></p>
+        </div>
+        <div class="chart-card wide-card risk-card" data-card="risk">
+          <h3>风险登记 <span class="risk-badge" id="riskCount" hidden></span></h3>
+          <ul class="risk-list" id="riskList"></ul>
+          <p class="chart-note" id="riskNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MySQL 接入：傻瓜式向导 + 一键建库建表 + 查询 -->
+    <section class="view view-db" id="view-db" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">DATA WAREHOUSE</div>
+          <h2>MySQL 数据仓</h2>
+        </div>
+        <span class="section-hint">把看板数据落到你自己的 MySQL；建库、建表、查询都不用写命令</span>
+      </div>
+
+      <ol class="db-steps" id="dbSteps">
+        <li data-step="0"><b>1</b><span>连接数据库</span><i aria-hidden="true"></i></li>
+        <li data-step="1"><b>2</b><span>建库建表</span><i aria-hidden="true"></i></li>
+        <li data-step="2"><b>3</b><span>查询与核对</span><i aria-hidden="true"></i></li>
+      </ol>
+
+      <div class="db-grid">
+        <div class="panel db-panel">
+          <h3>连接信息 <span class="pill" id="dbConnBadge" data-state="idle">未连接</span></h3>
+          <p class="db-tip">把记下来的连接信息整段贴进下面，自动拆成各项。也支持 <code>mysql://</code> 链接与 <code>mysql -u root -p</code> 命令。</p>
+          <div class="db-paste">
+            <input id="dbPaste" autocomplete="off" spellcheck="false" placeholder="mysql://root:密码@127.0.0.1:3306/nexusboard">
+            <button class="btn ghost" id="dbPasteBtn" type="button">识别</button>
+          </div>
+          <div class="db-presets" id="dbPresets"></div>
+          <div class="form-grid db-form">
+            <label><span>主机</span><input id="dbHost" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label>
+            <label><span>端口</span><input id="dbPort" type="number" min="1" max="65535" step="1" placeholder="3306"></label>
+            <label><span>用户名</span><input id="dbUser" autocomplete="off" spellcheck="false" placeholder="root"></label>
+            <label><span>密码</span><input id="dbPass" type="password" autocomplete="new-password" placeholder="安装 MySQL 时设的密码"></label>
+            <label><span>数据库名</span><input id="dbName" autocomplete="off" spellcheck="false" placeholder="nexusboard"></label>
+          </div>
+          <label class="db-check"><input type="checkbox" id="dbTls"> 启用 TLS 加密连接（自签证书也能连；云端数据库建议勾选）</label>
+          <label class="db-check"><input type="checkbox" id="dbRemember"> 在这台电脑上记住密码（只写浏览器本地，不上传）</label>
+          <div class="db-actions">
+            <button class="btn primary" id="dbTest" type="button">测试连接</button>
+            <button class="btn ghost" id="dbTablesBtn" type="button">刷新表清单</button>
+          </div>
+          <div class="db-status" id="dbStatus" data-kind="info" role="status"></div>
+
+          <details class="db-guide">
+            <summary>还没装 MySQL？照着做三步</summary>
+            <ol>
+              <li>下载 <b>MySQL Community Server</b> 的 MSI 安装包，一路默认；中途会让设置 root 密码，记下来。</li>
+              <li>按 Win+R 输入 <code>services.msc</code>，确认服务 <b>MySQL80</b> 处于「正在运行」。</li>
+              <li>回到这里：主机 127.0.0.1、端口 3306、用户 root、密码填上一步的，点「测试连接」。</li>
+            </ol>
+            <p>用 Docker 更省事：<code>docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=你的密码 mysql:8.0</code></p>
+          </details>
+        </div>
+
+        <div class="panel db-panel">
+          <h3>一键建库建表</h3>
+          <p class="db-tip">会创建 <code>nb_</code> 开头的 8 张表和 1 个视图。语句带 <code>IF NOT EXISTS</code> 与 <code>ON DUPLICATE KEY UPDATE</code>，重复点不会重复插数据。</p>
+          <div class="db-catalog" id="dbTableCatalog"></div>
+          <label class="db-check"><input type="checkbox" id="dbCreateDatabase" checked> 顺带创建数据库</label>
+          <label class="db-check"><input type="checkbox" id="dbSeed" checked> 把当前看板的项目与任务一起写进去</label>
+          <div class="db-actions">
+            <button class="btn ghost" id="dbPreview" type="button">预览 SQL</button>
+            <button class="btn primary" id="dbBootstrap" type="button">执行建库建表</button>
+          </div>
+          <pre class="db-sql" id="dbSqlPreview" hidden aria-label="将要执行的 SQL"></pre>
+          <ul class="db-runsteps" id="dbRunSteps"></ul>
+          <div class="db-tables" id="dbTables"></div>
+        </div>
+      </div>
+
+      <div class="panel db-panel db-query">
+        <div class="db-query-head">
+          <h3>查询</h3>
+          <div class="db-presets" id="dbQueryPresets"></div>
+        </div>
+        <textarea id="dbSql" rows="4" spellcheck="false" aria-label="SQL 语句" placeholder="SELECT code, title, stage FROM nb_v_task_overview"></textarea>
+        <div class="db-actions">
+          <button class="btn primary" id="dbRun" type="button">运行查询</button>
+          <label class="db-check inline"><input type="checkbox" id="dbAllowWrite"> 允许写操作</label>
+          <button class="btn ghost" id="dbExport" type="button" hidden>导出结果 CSV</button>
+          <span class="db-status inline" id="dbQueryStatus" data-kind="info" role="status"></span>
+        </div>
+        <div class="db-result" id="dbResult"></div>
+      </div>
+    </section>
+
+    <!-- 时间线视图 -->
+    <section class="view view-timeline" id="view-timeline" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">TIMELINE</div>
+          <h2>任务时间线</h2>
+        </div>
+        <span class="section-hint">近 14 天 · 点击色条编辑任务</span>
+      </div>
+      <div class="timeline-wrap">
+        <div class="timeline-head" id="timelineHead"></div>
+        <div class="timeline-body" id="timelineBody"></div>
+      </div>
+      <div class="timeline-legend" id="timelineLegend">
+        <span><i class="lg-active"></i>进行中</span>
+        <span><i class="lg-done"></i>已完成</span>
+        <span><i class="lg-overdue"></i>逾期</span>
+        <span><i class="lg-today"></i>今天</span>
+        <span class="timeline-legend-hint">周末列已淡化 · 点击色条编辑任务</span>
+      </div>
+    </section>
+
+    <!-- 甘特与依赖 -->
+    <section class="view view-gantt" id="view-gantt" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">GANTT</div>
+          <h2>甘特与关键路径</h2>
+        </div>
+        <div class="gantt-tools">
+          <label class="checkbox-label">
+            <input type="checkbox" id="ganttCritical" checked>
+            <span>高亮关键路径</span>
+          </label>
+          <div class="select-wrap">
+            <select id="ganttZoom" aria-label="时间轴密度">
+              <option value="14">紧凑</option>
+              <option value="24" selected>标准</option>
+              <option value="38">宽松</option>
+            </select>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+      <p class="section-hint" id="ganttHint">按创建时间到截止日期铺排；依赖来自「前置任务」字段，关键路径按预估工时计算。</p>
+      <div class="gantt-wrap" id="ganttWrap"></div>
+    </section>
+
+    <!-- 日历视图 -->
+    <section class="view view-calendar" id="view-calendar" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">CALENDAR</div>
+          <h2>截止日历</h2>
+        </div>
+        <div class="cal-toolbar">
+          <button class="icon-btn" id="calPrev" type="button" title="上个月" aria-label="上个月">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
+          </button>
+          <strong id="calLabel">—</strong>
+          <button class="icon-btn" id="calNext" type="button" title="下个月" aria-label="下个月">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+          </button>
+          <button class="btn ghost" id="calToday" type="button">回到本月</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <!-- 任务列表视图：表格内联编辑，批量改字段的主战场 -->
+    <section class="view view-list" id="view-list" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">LIST</div>
+          <h2>任务列表</h2>
+        </div>
+        <div class="list-tools">
+          <span class="section-hint" id="listSummary">—</span>
+          <div class="list-sort-pick" role="group" aria-label="自动排序">
+            <label class="visually-hidden" for="listSortKey">排序字段</label>
+            <select id="listSortKey" title="选择排序字段" aria-label="选择排序字段"></select>
+            <button class="btn ghost" id="listSortDir" type="button" title="切换升序 / 降序">↑ 升序</button>
+          </div>
+          <button class="btn ghost" id="btnListCsv" type="button">导出 CSV</button>
+        </div>
+      </div>
+      <div class="list-wrap">
+        <table class="list-table" id="listTable">
+          <caption class="list-caption">当前项目的任务；表头可排序，单元格可直接编辑</caption>
+          <thead id="listHead"></thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </div>
+      <p class="list-empty" id="listEmpty" hidden>没有符合条件的任务。清空搜索或筛选条件再试。</p>
+      <p class="list-foot" id="listFoot" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 团队视图 -->
+    <section class="view view-team" id="view-team" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">TEAM</div>
+          <h2>团队负载</h2>
+        </div>
+        <span class="section-hint">按负责人聚合当前项目任务，含工时与逾期</span>
+      </div>
+      <div class="team-grid" id="teamGrid"></div>
+    </section>
+
+    <!-- 识图建计划：文件 → 草稿 → 计划，四步 -->
+    <section class="view view-import" id="view-import" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">IMPORT / PLAN DRAFT</div>
+          <h2>识图建计划</h2>
+        </div>
+        <span class="section-hint">上传 Word / Excel / PPT / OneNote，自动拆成阶段与任务，你只负责改</span>
+      </div>
+
+      <ol class="import-steps" id="importSteps">
+        <li data-step="pick" class="active">
+          <span class="step-no">1</span>
+          <span class="step-text"><strong>选择文件</strong><small>拖入或选取文档</small></span>
+        </li>
+        <li data-step="scan">
+          <span class="step-no">2</span>
+          <span class="step-text"><strong>识别核对</strong><small>看统计与告警</small></span>
+        </li>
+        <li data-step="edit">
+          <span class="step-no">3</span>
+          <span class="step-text"><strong>调整草稿</strong><small>改标题 / 人 / 工时</small></span>
+        </li>
+        <li data-step="done">
+          <span class="step-no">4</span>
+          <span class="step-text"><strong>建立计划</strong><small>落成项目与任务</small></span>
+        </li>
+      </ol>
+
+      <!-- 第一步：选择来源 -->
+      <div class="import-pane" data-pane="pick">
+        <label class="dropzone" id="importDrop" for="importPlanFile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M4 16v3h16v-3"/></svg>
+          <strong>把方案文档拖到这里</strong>
+          <span>支持 .docx / .xlsx / .pptx / .one / .md / .txt，单个不超过 20MB，可一次选多个</span>
+          <em>点击选择文件</em>
+          <input type="file" id="importPlanFile" accept=".docx,.xlsx,.pptx,.one,.onepkg,.md,.markdown,.txt,.csv" multiple hidden>
+        </label>
+        <div class="import-side">
+          <div class="import-card">
+            <h3>识别规则</h3>
+            <ul class="import-rules">
+              <li><b>Word</b>　一级标题与带下文的二级标题开阶段，列表项与编号段落变任务，表格按表头映射字段</li>
+              <li><b>Excel</b>　识别「任务 / 负责人 / 工时 / 截止 / 优先级 / 阶段」列，已完成的行自动跳过</li>
+              <li><b>PPT</b>　每页一节，正文条目变任务，标题页归入「整体安排」</li>
+              <li><b>OneNote</b>　二进制私有格式，只能扫出明文片段，置信度标低，请逐条核对</li>
+            </ul>
+            <p class="import-tip">识别只负责给出一份能改的草稿：阶段名、负责人、工时、截止日期都能在第三步改，改完才落库。</p>
+          </div>
+          <div class="import-card">
+            <h3>没有文件？直接粘贴</h3>
+            <textarea id="importPaste" rows="5" placeholder="把需求清单、会议纪要或大纲粘到这里&#10;一行一条也可以，标题用 # 开头"></textarea>
+            <button class="btn" id="btnImportPaste" type="button">用这段文本生成草稿</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二步：识别结果 -->
+      <div class="import-pane" data-pane="scan" hidden>
+        <div class="import-scan" id="importScan"></div>
+        <div class="import-banner" id="importScanNote" hidden></div>
+      </div>
+
+      <!-- 第三步：草稿编辑 -->
+      <div class="import-pane" data-pane="edit" hidden>
+        <div class="import-toolbar">
+          <label class="import-field">
+            <span>计划名称</span>
+            <input type="text" id="importTitle" maxlength="60" placeholder="例如：官网改版实施计划">
+          </label>
+          <label class="import-field">
+            <span>建到</span>
+            <select id="importTarget"></select>
+          </label>
+          <span class="import-count" id="importCount">0 个阶段 · 0 项任务</span>
+          <button class="btn ghost" id="btnImportAddPhase" type="button">+ 阶段</button>
+        </div>
+        <div class="import-draft" id="importDraft"></div>
+      </div>
+
+      <!-- 第四步：完成 -->
+      <div class="import-pane" data-pane="done" hidden>
+        <div class="import-done" id="importDone"></div>
+      </div>
+
+      <footer class="import-actions">
+        <button class="btn ghost" id="btnImportBack" type="button">上一步</button>
+        <span class="import-status" id="importStatus"></span>
+        <button class="btn primary" id="btnImportNext" type="button">下一步</button>
+      </footer>
+    </section>
+
+    <!-- 归档视图 -->
+    <section class="view view-archive" id="view-archive" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">ARCHIVE</div>
+          <h2>归档箱</h2>
+        </div>
+        <span class="section-hint">已归档任务可恢复或彻底删除</span>
+      </div>
+      <div class="archive-list" id="archiveList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 登录 / 注册覆盖层 -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="logo-mark" aria-hidden="true">N</div>
+      <div class="auth-brand-text">
+        <strong>NexusBoard</strong>
+        <span>项目工作台</span>
+      </div>
+    </div>
+    <div class="auth-heading">
+      <h2 id="authTitle">欢迎回来</h2>
+      <p id="authSubtitle">登录后继续管理你的项目与任务</p>
+    </div>
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab active" data-auth="login" type="button" role="tab">登录</button>
+      <button class="auth-tab" data-auth="register" type="button" role="tab">注册新账号</button>
+    </div>
+    <form class="auth-form" id="authForm" novalidate>
+      <label>
+        <span>用户名</span>
+        <input type="text" id="loginUser" maxlength="20" autocomplete="username" placeholder="3–20 位字母、数字、下划线或中文">
+      </label>
+      <label>
+        <span>密码</span>
+        <input type="password" id="loginPass" maxlength="64" autocomplete="current-password" placeholder="至少 8 位，含字母和数字">
+      </label>
+      <p class="auth-error" id="authError" role="alert"></p>
+      <button type="submit" class="btn primary auth-submit" id="authSubmit">登录</button>
+    </form>
+    <div class="auth-foot">
+      <span class="auth-hint">演示账号：<code>admin</code> / <code>Nexus@2026</code></span>
+      <span>账号数据仅保存在本机浏览器</span>
+      <button class="auth-reset" id="btnResetDemo" type="button">重置演示账号密码</button>
+    </div>
+  </div>
+</div>
+
+<!-- 任务编辑模态框 -->
+<dialog class="modal" id="taskModal" aria-labelledby="taskModalTitle">
+  <form id="taskForm" method="dialog">
+    <div class="modal-head">
+      <div class="modal-kicker">TASK DETAILS</div>
+      <div class="modal-title-row">
+        <h2 id="taskModalTitle">新建任务</h2>
+        <span class="modal-code" id="taskModalCode" hidden></span>
+      </div>
+      <p>填写任务信息，保存后立即同步到看板。</p>
+    </div>
+    <div class="form-grid">
+      <label class="full">
+        <span>标题 *</span>
+        <input type="text" id="fTitle" required maxlength="120" placeholder="给任务起一个清晰的名字">
+      </label>
+      <label class="full">
+        <span>描述</span>
+        <textarea id="fDesc" rows="3" maxlength="600" placeholder="补充背景、目标或验收标准…"></textarea>
+      </label>
+      <label>
+        <span>所属列</span>
+        <select id="fColumn"></select>
+      </label>
+      <label>
+        <span>优先级</span>
+        <select id="fPriority">
+          <option value="low">低</option>
+          <option value="medium">中</option>
+          <option value="high">高</option>
+          <option value="urgent">紧急</option>
+        </select>
+      </label>
+      <label>
+        <span>负责人</span>
+        <input type="text" id="fAssignee" list="assigneeList" placeholder="输入或选择成员">
+        <datalist id="assigneeList"></datalist>
+      </label>
+      <label>
+        <span>截止日期</span>
+        <input type="date" id="fDue">
+      </label>
+      <label>
+        <span>预估工时 (h)</span>
+        <input type="number" id="fEstimate" min="0" step="0.5" placeholder="0">
+      </label>
+      <label class="full">
+        <span>标签（逗号分隔）</span>
+        <input type="text" id="fTags" placeholder="前端, 紧急, bug">
+      </label>
+      <label class="full">
+        <span>子任务（每行一条，用 [x] 表示已完成）</span>
+        <textarea id="fSubtasks" rows="3" placeholder="[ ] 调研方案&#10;[x] 写文档"></textarea>
+      </label>
+      <label class="full">
+        <span>前置任务（未完成时卡片显示阻塞标记）</span>
+        <select id="fBlockedBy" multiple size="4" class="multi-select"></select>
+      </label>
+      <div class="full form-section">
+        <span class="form-section-label">重复规则（可选，留空为一次性任务）</span>
+        <input type="text" id="fRecurRule" placeholder="如 FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8" autocomplete="off" spellcheck="false">
+        <span class="recur-hint" id="fRecurHint">一次性任务</span>
+      </div>
+      <div class="full form-section" id="customFieldsWrap" hidden>
+        <span class="form-section-label">自定义字段</span>
+        <div class="cf-grid" id="customFieldsBox"></div>
+      </div>
+    </div>
+
+    <!-- 审批：轻量状态机，只有已保存的任务才有 -->
+    <div class="form-section task-approval" id="taskApproval" hidden>
+      <span class="form-section-label">审批（可选）</span>
+      <div class="ap-row">
+        <span class="ap-chip muted" id="taskApprovalState">未提交</span>
+        <select id="fApprovalAction"><option value="">不改动</option></select>
+        <input type="text" id="fApprovalNote" maxlength="120" placeholder="驳回理由（驳回时必填）" autocomplete="off">
+      </div>
+      <span class="ap-hint" id="taskApprovalHint">提交送审后，卡片上会标出当前状态与经手人。</span>
+    </div>
+
+    <!-- 评论与动态：只有已保存的任务才有 -->
+    <div class="task-thread" id="taskThread" hidden>
+      <div class="thread-head">
+        <span>评论与动态</span>
+        <span class="thread-meta" id="threadMeta"></span>
+      </div>
+      <ul class="thread-list" id="threadList"></ul>
+      <div class="thread-input">
+        <input type="text" id="fComment" maxlength="200" placeholder="补充进展、说明阻塞或留言…" autocomplete="off">
+        <button type="button" class="btn primary" id="btnAddComment">发送</button>
+      </div>
+    </div>
+
+    <!-- 工时：计时 + 补录 + 明细 -->
+    <div class="task-worklog" id="taskWorklog" hidden>
+      <div class="thread-head">
+        <span>工时</span>
+        <span class="thread-meta" id="worklogTotal"></span>
+      </div>
+      <div class="timer-row">
+        <span class="timer-display" id="timerDisplay">00:00:00</span>
+        <button type="button" class="btn" id="btnTimer">开始计时</button>
+        <input type="number" id="fWorkMinutes" min="1" step="1" placeholder="补录分钟" aria-label="补录分钟">
+        <input type="text" id="fWorkNote" maxlength="60" placeholder="说明（可选）" aria-label="工时说明">
+        <button type="button" class="btn ghost" id="btnAddWork">补录</button>
+      </div>
+      <ul class="worklog-list" id="worklogList"></ul>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnArchiveTask" hidden>归档</button>
+      <button type="button" class="btn danger" id="btnDeleteTask" hidden>删除</button>
+      <span class="flex-spacer"></span>
+      <button type="button" class="btn" id="btnCancelTask">取消</button>
+      <button type="submit" class="btn primary" id="btnSaveTask">保存任务</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 数据源设置 -->
+<dialog class="modal ds-modal" id="dataSourceModal" aria-labelledby="dsModalTitle">
+  <form id="dsForm" method="dialog">
+    <div class="modal-head">
+      <div class="modal-kicker">DATA SOURCE</div>
+      <h2 id="dsModalTitle">接入数据源</h2>
+      <p>选择数据存放位置。连接后可随时切换，数据格式保持一致；本地始终保留一份镜像。</p>
+    </div>
+    <div class="ds-body">
+      <div class="ds-types" id="dsTypes"></div>
+      <div class="form-grid ds-fields" id="dsFields"></div>
+      <p class="ds-status" id="dsStatus" data-kind="info" role="status"></p>
+      <div class="ds-diff" id="dsDiff" hidden>
+        <strong class="ds-diff-summary" id="dsDiffSummary"></strong>
+        <ul class="ds-diff-list" id="dsDiffList"></ul>
+        <div class="ds-diff-actions">
+          <button type="button" class="btn primary" id="dsPullConfirm">确认覆盖本地</button>
+          <button type="button" class="btn" id="dsPullCancel">取消</button>
+        </div>
+      </div>
+      <p class="ds-note">凭据只保存在本机浏览器，不上传、不写入日志；导出的 JSON 仅含项目、列与任务。</p>
+    </div>
+    <div class="modal-actions ds-actions">
+      <button type="button" class="btn ghost" id="dsTest">测试连接</button>
+      <button type="button" class="btn ghost" id="dsPull">载入远端数据</button>
+      <button type="button" class="btn primary" id="dsPush">上传本地数据</button>
+      <button type="button" class="btn ghost" id="dsClose">关闭</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 命令面板 -->
+<dialog class="modal palette-modal" id="paletteModal" aria-label="命令面板">
+  <div class="palette-inner">
+    <div class="palette-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="text" id="paletteInput" aria-label="搜索任务或输入命令" placeholder="搜索任务，或输入命令：新建 / 导出 / 主题 / 团队…" autocomplete="off" spellcheck="false">
+      <kbd class="kbd">Esc</kbd>
+    </div>
+    <ul class="palette-list" id="paletteList"></ul>
+    <p class="palette-foot">↑ ↓ 选择 · Enter 执行</p>
+  </div>
+</dialog>
+
+<!-- 扩展中心：自动化 / 自定义字段 / 流转规则 / 体检 / 审计 / 周报 -->
+<dialog class="modal hub-modal" id="hubModal" aria-labelledby="hubTitle">
+  <div class="hub-inner">
+    <div class="hub-head">
+      <div>
+        <div class="modal-kicker">EXTENSIONS</div>
+        <h2 id="hubTitle">扩展中心</h2>
+        <p>规则、字段、流转、体检、审计与周报都在这里维护。</p>
+      </div>
+      <button class="icon-btn" id="btnHubClose" type="button" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hub-tabs" id="hubTabs" role="tablist">
+      <button class="hub-tab active" data-tab="rules" type="button" role="tab">自动化</button>
+      <button class="hub-tab" data-tab="fields" type="button" role="tab">自定义字段</button>
+      <button class="hub-tab" data-tab="workflow" type="button" role="tab">流转规则</button>
+      <button class="hub-tab" data-tab="health" type="button" role="tab">项目体检</button>
+      <button class="hub-tab" data-tab="audit" type="button" role="tab">审计日志</button>
+      <button class="hub-tab" data-tab="report" type="button" role="tab">周报</button>
+      <button class="hub-tab" data-tab="labs" type="button" role="tab">工具实验室</button>
+    </div>
+    <div class="hub-body" id="hubBody"></div>
+  </div>
+</dialog>
+
+<!-- 图表下钻：点仪表盘上任一图块后的任务明细 -->
+<aside class="drill" id="drillPanel" hidden aria-labelledby="drillTitle">
+  <div class="drill-head">
+    <div>
+      <div class="eyebrow">DRILL DOWN</div>
+      <h3 id="drillTitle">任务明细</h3>
+      <p id="drillSub"></p>
+    </div>
+    <button class="icon-btn" id="drillClose" type="button" title="关闭明细" aria-label="关闭明细">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drill-meta" id="drillMeta"></div>
+  <div class="drill-breakdown" id="drillBreakdown"></div>
+  <ul class="drill-list" id="drillList"></ul>
+  <div class="drill-foot">
+    <button class="btn ghost" id="drillCsv" type="button">导出这些任务</button>
+    <button class="btn ghost" id="drillDone" type="button">关闭</button>
+  </div>
+</aside>
+
+<!-- Toast 提示 -->
+<div class="toast-box" id="toastBox" aria-live="polite"></div>
+
+<!-- 启动失败兜底：脚本未加载时不能让页面「看起来正常但点不动」 -->
+<div class="boot-hint" id="bootHint" role="alert" hidden>
+  <strong>页面脚本没有启动</strong>
+  <span id="bootHintText"></span>
+</div>
+
+<script>
+/* 非模块脚本：ES Module 被阻止时它仍会执行，用来把「白屏 / 点不动」变成一句能照做的提示 */
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown) return;
+    shown = true;
+    var box = document.getElementById("bootHint");
+    var text = document.getElementById("bootHintText");
+    if (!box || !text) return;
+    text.textContent = msg;
+    box.hidden = false;
+  }
+  window.addEventListener("error", function (e) {
+    if (!window.__nexusBoardReady) show("脚本报错：" + (e.message || "未知错误") + "。按 F12 打开控制台可看完整堆栈。");
+  });
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (window.__nexusBoardReady) return;
+      show(location.protocol === "file:"
+        ? "当前是直接双击 index.html 打开的（file://），浏览器会阻止 ES Module 加载。请改为双击项目根目录的「NexusBoard.vbs」，它会自动起服务并在应用窗口里打开。"
+        : "未能从服务器正常加载模块。请关闭本页，双击项目根目录的「NexusBoard.vbs」重新进入；仍无反应则用「启动NexusBoard.cmd」看报错。");
+    }, 2200);
+  });
+})();
+</script>
+
+<script type="module" src="src/main.js?v=20261207a"></script>
+</body>
+</html>

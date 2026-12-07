@@ -1,0 +1,37 @@
+{
+  "name": "NexusBoard · 项目工作台",
+  "short_name": "NexusBoard",
+  "description": "看板式项目管理工作台：看板、仪表盘、时间线、查询与 SQL、审批与工时，全部本地运行、零外部依赖。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "/index.html",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#5b6ef5",
+  "categories": ["productivity", "business"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "看板视图",
+      "short_name": "看板",
+      "description": "直接打开看板",
+      "url": "./index.html#board"
+    },
+    {
+      "name": "数据仪表盘",
+      "short_name": "仪表盘",
+      "description": "直接打开仪表盘",
+      "url": "./index.html#dashboard"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# 依赖（本项目零依赖，留此以防以后引入）
+node_modules/
+
+# AI 助手的工作区数据：会话记忆与技能缓存，属于个人环境而非项目本身
+.workbuddy/
+
+# 系统与编辑器残留
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak
+*.swp
+
+# 本地私有配置
+.env
+.env.local
+
+# 说明：docs/e2e/*.png 与 docs/e2e-results.json 刻意保留——
+# 前者是人工验收要看的截图，后者是 check 第 8 项判断「报告是否新于源码」的依据，
+# 二者都属于交付物的一部分，不是构建垃圾。

@@ -1,0 +1,54 @@
+name: verify
+
+# 课程第 7 章「代码库的安全」落地：三道确定性闸门 + 密钥扫描。
+# 说明：E2E（src/tests/e2e-run.mjs）需要本机 Edge 与 CDP，跑在 CI 上噪声大于收益，
+# 仍由提交前在本地执行；这里守的是「同样的代码，谁跑都同样结果」的那部分。
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: 语法 / 规则 / 单测 / 自检
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # 零依赖：不需要 npm install，也就不存在供应链环节
+      - name: lint（含 no-eval / no-secret / esc-html 转义闸门）
+        run: node scripts/lint.mjs
+      - name: 纯逻辑单测
+        run: npm run test:unit
+      - name: 项目自检（13 项）
+        run: node scripts/check.mjs
+
+  secrets:
+    name: 密钥扫描（提交历史）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 必须全量历史，只扫工作区等于没扫
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # 个人仓库可留空
+
+  sast:
+    name: SAST（只阻断 ERROR 级）
+    runs-on: ubuntu-latest
+    # 第一天就全量阻断会被人关掉，先只守严重级别，与课件 D2 一致
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src returntocorp/semgrep:latest \
+            semgrep scan --config=p/javascript --severity=ERROR --error --quiet

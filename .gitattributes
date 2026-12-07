@@ -1,0 +1,9 @@
+# 本项目在 Windows 上开发，工作区统一用 CRLF；仓库内由 git 规范化为 LF。
+# 不声明这一条的话，每次 checkout 都会把 CRLF 文件标成「已修改」，
+# 真正的改动反而被一堆换行噪音埋掉。
+* text=auto eol=crlf
+
+# 图片是二进制，不要做换行转换
+*.png binary
+*.jpg binary
+*.ico binary

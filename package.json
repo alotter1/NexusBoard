@@ -1,0 +1,20 @@
+{
+  "name": "nexusboard",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NexusBoard 看板式项目管理工作台：零依赖原生实现，带一条命令自检与规格驱动流程",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs --no-open",
+    "check": "node scripts/check.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test:unit": "node scripts/test-unit.mjs",
+    "test:e2e": "node src/tests/e2e-run.mjs",
+    "verify": "npm run lint && npm run test:unit && npm run verify:dav && npm run check",
+    "verify:dav": "node scripts/verify-dav.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "verify:mysql": "node scripts/verify-mysql.mjs",
+    "change": "node scripts/new-change.mjs"
+  }
+}
