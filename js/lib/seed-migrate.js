@@ -5,9 +5,10 @@
  * 用户加过任务、改过标题、写过评论，就一律不碰，交给他自己点「重置」。
  *
  * 1) 版本迁移（needsDemoReseed）：改过 seed() 之后，老 localStorage 里还是旧数据。
- * 2) 滚动排期（demoShiftDays / rebaseDemoDates）：种子里的日期是相对「种下去那一刻」
- *    算的，放几天不打开，到期日就全变成过去，整块板逐条变红。这里按天差把日期整体
- *    平移，隔一个月再打开也还是「逾期 2 条 + 到期铺在未来」的样子。
+ * 2) 滚动排期（demoShiftPlan / rebaseDemoDates）：种子里的日期是相对
+ *    「种下去那一刻」算的，放几天不打开，到期日就全变成过去，整块板逐条变红。这里按天差
+ *    把日期整体平移，隔一个月再打开也还是「逾期 2 条 + 到期铺在未来」的样子。
+ *    锚点固定为建立日（demoBorn），今天由调用方传入——通常是网络时间，拿不到才用本机时钟。
  *
  * 纯函数，不碰 DOM / localStorage，单测在 src/tests/lib-seed-migrate.test.mjs。
  * ============================================================ */
@@ -149,20 +150,49 @@ export function inferDemoDay(state) {
 }
 
 /**
- * 今天应该顺延几天。0 表示不动。
- * @param {object} state 已加载的快照
- * @param {string} todayIso 今天的 UTC 日期串（demoDayOf(Date.now())）
+ * 本地时区的日期串（YYYY-MM-DD）。
+ * 顺延口径按「用户看到的今天」算：`due` 存的虽是 UTC 日期串，但东八区凌晨 0～8 点
+ * 用 UTC 会把「今天」判成昨天，白等一天。天数差只跟两个日期串有关，与存储格式无关，
+ * 只要「建立日」和「今天」用同一把尺子就不影响平移结果。
  */
-export function demoShiftDays(state, todayIso) {
-  if (!isPristineDemo(state)) return 0;
-  const stored = state.meta && typeof state.meta === "object" ? state.meta.demoDay : "";
-  const anchor = stored || inferDemoDay(state);
-  if (!anchor || !todayIso) return 0;
-  const from = Date.parse(anchor + "T00:00:00Z");
+export function dayLocal(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const d = new Date(n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * 顺延计划。
+ *
+ * 锚点是**建立日**（`meta.demoBorn`，种下那天，此后永不改），不是「上次顺延到哪天」。
+ * 这样可以存一个「已经平移过多少天」（`meta.demoShifted`）当作游标，每次只补差值：
+ * 好处是整体平移量始终等于「今天 − 建立日」，不会因为某次少算/多算而永久漂移，
+ * 重复调用天然幂等（第二次 delta 为 0），本机时钟或被改过的网络时间往回走时也不会
+ * 把日期往过去拽（`delta` 取 `max(0, …)`）。
+ *
+ * 老数据没有 `demoBorn`：退回 `meta.demoDay`（上一版记的「上次对齐日」），
+ * 此时 `demoShifted` 视为 0，补的正好是「从那天到今天」的差额；再老一点连
+ * `demoDay` 都没有，就按最晚完成时间推断，行为和上一版一致。
+ *
+ * @param {object} state 已加载的快照
+ * @param {string} todayIso 今天的本地日期串（`dayLocal(now)`）
+ * @returns {{born: string, target: number, shifted: number, delta: number}}
+ *   born：建立日；target：按建立日算出的应平移总天数；
+ *   shifted：已经平移过的天数；delta：这次还要补几天
+ */
+export function demoShiftPlan(state, todayIso) {
+  const plan = { born: "", target: 0, shifted: 0, delta: 0 };
+  if (!isPristineDemo(state)) return plan;
+  const meta = state.meta && typeof state.meta === "object" ? state.meta : {};
+  const born = String(meta.demoBorn || meta.demoDay || "") || inferDemoDay(state);
+  if (!born || !todayIso) return plan;
+  const from = Date.parse(born + "T00:00:00Z");
   const to = Date.parse(todayIso + "T00:00:00Z");
-  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
-  const days = Math.round((to - from) / DAY);
-  return days > 0 ? days : 0;
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return plan;
+  const target = Math.max(0, Math.round((to - from) / DAY));
+  const shifted = Math.max(0, Math.trunc(Number(meta.demoShifted)) || 0);
+  return { born, target, shifted, delta: Math.max(0, target - shifted) };
 }
 
 /**

@@ -30,6 +30,7 @@
 | M16 单文件交付 | 2026-12-08 | CHG-20261208-05：Node SEA 打包成 `NexusBoard.exe`，内嵌 Node 运行时与全部前端资源，双击自解压启动 | `scripts/build-exe.mjs`、`package.json`（`build:exe`）、`.gitignore`（`build/`） | 已完成 |
 | M17 演示数据与交付同步 | 2026-12-08 | CHG-20261208-06～07：演示数据重做（到期铺开、阶段铺满）、甘特图左侧标签固定、演示数据版本迁移（旧数据自动重建）与 exe 重打 | `js/app.js`、`js/lib/seed-migrate.js`、`css/style.css`、`build/NexusBoard.exe` | 已完成 |
 | M18 演示数据滚动排期 | 2026-12-08 | CHG-20261208-08：演示数据每天首次打开按天差整体顺延（逾期仍 2 条），`applySnapshot` 不再丢 `meta` 扩展字段 | `js/lib/seed-migrate.js`、`js/app.js`、`src/tests/lib-seed-migrate.test.mjs` | 已完成 |
+| M19 顺延的时间基准 | 2026-12-08 | CHG-20261208-09：「今天」改由网络时间 + 本地时区判定（服务端代取、同源 `/__nexusboard/now`、取不到回退本机时钟），锚点改为固定的建立日 `demoBorn`，游标只补差额 | `js/lib/net-time.js`、`scripts/lib/net-time-server.mjs`、`scripts/serve.mjs`、`js/lib/seed-migrate.js`、`js/app.js` | 已完成 |
 
 ## 3. 工作分解（WBS）
 
@@ -100,7 +101,7 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 
 ## 9. 当前状态与后续计划
 
-截至 2026-12-08，M0～M16 全部完成。最近一轮验证：lint 0（165 文件）、单测 2259 条全过、WebDAV 链路 22 项全过、check 15 项全过、E2E 138/138；打包产物 `build/NexusBoard.exe` 已完成登录 → 看板 → 视图切换的真实冒烟（控制台错误 0）。后续如继续开发，按优先级排列的候选工作：
+截至 2026-12-08，M0～M16 全部完成。最近一轮验证：lint 0（167 文件）、单测 2278 条全过、WebDAV 链路 22 项全过、check 15 项全过、E2E 138/138；打包产物 `build/NexusBoard.exe` 已完成登录 → 看板 → 视图切换的真实冒烟（控制台错误 0）。后续如继续开发，按优先级排列的候选工作：
 
 1. 补「21MB 导入被拒」的端到端用例：`docs/BOUNDARY-CASES.md` 第 8 项目前只有人工口径，缺 AC 与 TC-E。
 2. 触屏设备上的密码可见性按钮命中区只有 28×28，低于 44px 的通行建议；需真机复核后再决定是否放大。

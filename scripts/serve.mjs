@@ -17,6 +17,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { handleDbApi } from "./lib/db-api.mjs";
 import { handleDavApi } from "./lib/dav-api.mjs";
+import { readNetworkNow } from "./lib/net-time-server.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOST = "127.0.0.1";
@@ -30,6 +31,9 @@ const IDLE_TIMEOUT = Number(process.env.NEXUSBOARD_IDLE_MS || 3 * 60 * 1000); //
 const IDLE_CHECK = Math.min(30_000, Math.max(3_000, Math.round(IDLE_TIMEOUT / 4)));
 const STARTUP_GRACE = 5 * 60 * 1000; // 首次创建浏览器配置可能较慢，这段时间内不因「没请求」退出
 const PORT_FILE = path.join(os.tmpdir(), "nexusboard-port.txt");
+/* 自动化（探针 / 端到端）需要一个自己的实例：既不能停掉用户正在用的窗口，
+   也不该把自己的端口写进单实例文件，否则下次双击会开到测试实例上。 */
+const ISOLATED = process.env.NEXUSBOARD_NO_SINGLE === "1";
 
 // 应用窗口用独立配置目录：既保证「点开就是干净可用的界面」，
 // 也让窗口生命周期能被本进程感知（关窗即停服务）。
@@ -93,6 +97,24 @@ function handler(req, res) {
       "X-NexusBoard": "1",
     });
     res.end(JSON.stringify({ app: "NexusBoard", ok: true }));
+    return;
+  }
+
+  // 网络时间：页面要判断「今天几号」，而国内能直连的时间接口都不给 CORS 头，
+  // 只能由本机服务代取。取不到就回 503，页面会安静地回退本机时钟。
+  if (url.pathname === "/__nexusboard/now") {
+    readNetworkNow().then((hit) => {
+      const body = JSON.stringify(hit ? { ok: true, ts: hit.ts, source: hit.source } : { ok: false, source: "local" });
+      res.writeHead(hit ? 200 : 503, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-NexusBoard": "1",
+      });
+      res.end(body);
+    }).catch(() => {
+      if (!res.headersSent) res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, source: "local" }));
+    });
     return;
   }
 
@@ -249,7 +271,7 @@ function shutdown(reason) {
   setTimeout(done, 800).unref();
 }
 
-const running = await existingInstance();
+const running = ISOLATED ? null : await existingInstance();
 if (running) {
   const url = `http://${HOST}:${running}/index.html`;
   console.log(`  NexusBoard 已在运行：${url}`);
@@ -259,9 +281,11 @@ if (running) {
 } else {
   ({ server, port } = await listen(START_PORT, MAX_TRIES));
   const url = `http://${HOST}:${port}/index.html`;
-  try {
-    fs.writeFileSync(PORT_FILE, String(port));
-  } catch { /* 临时目录不可写时只是失去单实例能力，不影响使用 */ }
+  if (!ISOLATED) {
+    try {
+      fs.writeFileSync(PORT_FILE, String(port));
+    } catch { /* 临时目录不可写时只是失去单实例能力，不影响使用 */ }
+  }
 
   console.log("");
   console.log("  NexusBoard 已启动");

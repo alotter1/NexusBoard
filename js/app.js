@@ -10,7 +10,8 @@ import { compileQuery, formatQueryError } from "./lib/query/index.js";
 import { criticalPath } from "./lib/dag.js";
 import { renderMarkdown } from "./lib/markdown.js";
 import { migrateSnapshot, CURRENT_VERSION } from "./lib/schema.js";
-import { needsDemoReseed, isPristineDemo, demoDayOf, demoShiftDays, rebaseDemoDates } from "./lib/seed-migrate.js";
+import { needsDemoReseed, isPristineDemo, dayLocal, demoShiftPlan, rebaseDemoDates } from "./lib/seed-migrate.js";
+import { parseWorldTimeApi, parseWorldClockApi, parseTimeApiIo, isPlausibleNetTime } from "./lib/net-time.js";
 import { runRules, validateRule, describeRule, TRIGGERS, ACTIONS, CONDITION_FIELDS } from "./lib/automation.js";
 import { auditProject, summarize as summarizeHealth, autoFix } from "./lib/health.js";
 import { summarize as summarizeWork, formatWeekly, weekRange, formatDuration, activeSeconds } from "./lib/worklog.js";
@@ -1030,10 +1031,11 @@ function bindDataSourceUI() {
    日期一律相对「首次渲染那一刻」算，所以隔几天再打开也不会成片逾期。 */
 const SEED_VERSION = "2026-12-08.2";
 
-function seed() {
-  const today = Date.now();
+/* now 由调用方给：首次种下与重置都要用「同一把尺子」，不能一个取网络时间、一个取本机时钟 */
+function seed(now = Date.now(), timeSource = "local") {
+  const today = now;
   const d = (n) => today + n * DAY;
-  state.meta = { seq: 0, timer: null, seed: SEED_VERSION };
+  state.meta = { seq: 0, timer: null, seed: SEED_VERSION, timeSource };
   const p1 = { id: uid("p"), name: "官网 2.0 改版", color: PALETTE[0], createdAt: d(-92) };
   const p2 = { id: uid("p"), name: "移动端 App", color: PALETTE[1], createdAt: d(-64) };
   state.projects = [p1, p2];
@@ -1143,9 +1145,14 @@ function seed() {
     });
 
 
-  /* 给「滚动排期」留锚点：今天几号、种下了几条评论。
-     前者决定下次打开要不要整体顺延，后者用来区分「种子的评论」与「用户写的评论」。 */
-  state.meta.demoDay = demoDayOf(today);
+  /* 给「滚动排期」留锚点，三个字段各管一件事：
+     demoBorn  建立日（本地日期串），顺延的绝对锚点，此后永不改写；
+     demoShifted 已经整体平移过几天，只补差值，重复打开不会叠加；
+     demoComments 种子自带评论条数，用来区分「种子的评论」与「用户写的评论」。 */
+  const bornDay = dayLocal(today);
+  state.meta.demoBorn = bornDay;
+  state.meta.demoShifted = 0;
+  state.meta.demoDay = bornDay;
   state.meta.demoComments = state.tasks.reduce((n, x) => n + x.comments.length, 0);
   ensureTaskCodes();
 }
@@ -6484,33 +6491,112 @@ function startHeartbeat() {
   setInterval(ping, 30000);
 }
 
+/* ---------- 网络时间 ----------
+   顺延判据是「今天几号」，用一个可以被随手改掉的系统时钟当基准不踏实。
+   两条路，同源优先：
+     1) `/__nexusboard/now` —— 本地服务用 Node 代取（scripts/lib/net-time-server.mjs）。
+        国内能秒回的时间接口（苏宁、百度）都不发 CORS 头，浏览器直连拿不到，只有本机
+        服务能取。走这条路 100ms 量级，也是 exe / 双击启动时的正常路径。
+     2) 纯静态部署（把文件丢到别人的 WebDAV 上）没有那个接口，才退到直连；能通的
+        境外源极少，所以只留三个给了 `Access-Control-Allow-Origin: *` 的。
+   全挂就返回 null，调用方静默回退本机时钟——这是校正，不是强依赖，绝不拦住启动。 */
+const NET_TIME_TIMEOUT_MS = 1000;
+const NET_TIME_DIRECT_TIMEOUT_MS = 600;
+
+const NET_TIME_PROBES = [
+  { source: "timeapi", url: "https://timeapi.io/api/Time/current/zone?timeZone=Asia%2FShanghai", pick: parseTimeApiIo },
+  { source: "worldtimeapi", url: "https://worldtimeapi.org/api/ip", pick: parseWorldTimeApi },
+  { source: "worldclockapi", url: "https://worldclockapi.com/api/json/utc/now", pick: parseWorldClockApi },
+];
+
+/** 带超时的 fetch。AbortSignal.timeout 在旧内核上缺席，这里手写，行为一致且可控 */
+function fetchWithTimeout(url, { timeoutMs, method = "GET" } = {}) {
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, timeoutMs);
+  const init = { cache: "no-store", method };
+  if (ctrl) init.signal = ctrl.signal;
+  return fetch(url, init).finally(() => clearTimeout(timer));
+}
+
+/** 本地服务代取：同源、无 CORS 问题，是正常路径 */
+async function fetchSameOriginNow(timeoutMs = NET_TIME_TIMEOUT_MS) {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  try {
+    const res = await fetchWithTimeout("/__nexusboard/now", { timeoutMs });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const ts = data ? Number(data.ts) : 0;
+    if (!data || !data.ok || !isPlausibleNetTime(ts, Date.now())) return null;
+    return { ts, source: String(data.source || "server") };
+  } catch {
+    return null; // 没有本地服务，或服务自己也取不到
+  }
+}
+
+/** 直连兜底：只有纯静态部署才会走到这里 */
+async function fetchDirectNow(timeoutMs = NET_TIME_DIRECT_TIMEOUT_MS) {
+  const refTs = Date.now();
+  const probes = NET_TIME_PROBES.map(async ({ source, url, pick }) => {
+    const res = await fetchWithTimeout(url, { timeoutMs });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const ts = pick(await res.json());
+    if (!isPlausibleNetTime(ts, refTs)) throw new Error("时间不像真的");
+    return { ts, source };
+  });
+  try {
+    return await Promise.any(probes);
+  } catch {
+    return null; // Promise.any 全部失败时抛 AggregateError，等价于「三个源都不通」
+  }
+}
+
+/** 拿到就用，拿不到返回 null。永远不 reject。 */
+async function fetchNetworkNow() {
+  if (typeof fetch !== "function" || navigator.onLine === false) return null;
+  const hit = await fetchSameOriginNow();
+  return hit || fetchDirectNow();
+}
+
 async function startApp() {
   await initAccounts();
   initDataSource();
   const loaded = await loadFromDataSource();
   let reseeded = false;
   let shiftedDays = 0;
+  /* 只有「要种数据」或「原样演示数据」才需要网络时间：用户自己用过的板子
+     一次外部请求都不发，省得每次开都等一次往返。 */
+  const needNetTime = !loaded || needsDemoReseed(state, SEED_VERSION) || isPristineDemo(state);
+  const net = needNetTime ? await fetchNetworkNow() : null;
+  const nowTs = net ? net.ts : Date.now();
+  const todayIso = dayLocal(nowTs);
+  const timeSource = net ? net.source : "local";
   if (!loaded) {
-    seed(); save();
+    seed(nowTs, timeSource); save();
   } else if (needsDemoReseed(state, SEED_VERSION)) {
     // 本地是上一版原样演示数据（用户没动过）：整份重建，否则改完 seed 也看不到新数据
-    seed(); save(); reseeded = true;
+    seed(nowTs, timeSource); save(); reseeded = true;
   } else if (isPristineDemo(state)) {
     /* 原样演示数据按天顺延：种子里所有日期都是相对「种下去那一刻」算的，
-       隔几天不打开，到期日就全掉到过去、整块板逐条变红。这里每天首次打开时整体平移一次，
-       用户自己动过（改标题 / 加任务 / 写评论）就不再碰，交给他自己决定。 */
-    const todayIso = demoDayOf(Date.now());
+       隔几天不打开，到期日就全掉到过去、整块板逐条变红。这里每次打开只补「建立日到今天」
+       与「已经补过多少天」的差额，用户自己动过（改标题 / 加任务 / 写评论）就不再碰。
+       「今天」优先取网络时间：本机时钟被随手改到明年，整块板就会跟着跑到明年。 */
     state.meta = state.meta || {};
-    shiftedDays = demoShiftDays(state, todayIso);
-    if (shiftedDays > 0) {
-      state.tasks = rebaseDemoDates(state.tasks, shiftedDays);
-      state.meta.demoDay = todayIso;
-      save();
-    } else if (state.meta.demoDay !== todayIso) {
-      // 本功能上线前种下的数据没有 demoDay：先认领今天，明天起才开始顺延
-      state.meta.demoDay = todayIso;
-      save();
+    const plan = demoShiftPlan(state, todayIso);
+    let touched = false;
+    if (plan.delta > 0) {
+      state.tasks = rebaseDemoDates(state.tasks, plan.delta, nowTs);
+      state.meta.demoShifted = plan.target;
+      shiftedDays = plan.delta;
+      touched = true;
     }
+    if (plan.born && state.meta.demoBorn !== plan.born) {
+      // 老数据第一次升上来：把「上次对齐日」认领为建立日，游标从 0 起步，补的正是差额
+      state.meta.demoBorn = plan.born;
+      touched = true;
+    }
+    if (state.meta.demoDay !== todayIso) { state.meta.demoDay = todayIso; touched = true; }
+    if (state.meta.timeSource !== timeSource) { state.meta.timeSource = timeSource; touched = true; }
+    if (touched) save();
   }
   applyTheme();
   bindAuthUI();

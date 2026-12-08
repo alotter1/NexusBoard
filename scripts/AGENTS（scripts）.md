@@ -3,7 +3,7 @@
 > 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
 > 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
 
-> 覆盖：`scripts/*.mjs`（15 个入口）与 `scripts/lib/*.mjs`（11 个文件 = 7 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` / `agents-manifest` / `css-colors` + 4 个单测）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
+> 覆盖：`scripts/*.mjs`（15 个入口）与 `scripts/lib/*.mjs`（13 个文件 = 8 个库 `db-api` / `dav-api` / `net-time-server` / `rules` / `html-structure` / `agents-consistency` / `agents-manifest` / `css-colors` + 5 个单测）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
 > 上级：根 `AGENTS.md`（总纲）。冲突时以根文件为准。
 > 原则：**这里的代码只服务两条链路**——本地启动（给人用）与闸门校验（给代理用）。任何一段都不得成为「运行界面必需但没人测」的黑盒。
 
@@ -12,7 +12,7 @@
 | 类别 | 文件 | 说明 |
 |---|---|---|
 | 本地服务 | `serve.mjs` | 静态服务 + 应用窗口启动器。**唯一**允许监听端口的脚本 |
-| 同源代理 | `lib/db-api.mjs`、`lib/dav-api.mjs` | 浏览器过不了 CORS / 开不了 TCP，由本机代跑；只挂 `/__nexusboard/*` |
+| 同源代理 | `lib/db-api.mjs`、`lib/dav-api.mjs`、`lib/net-time-server.mjs` | 浏览器过不了 CORS / 开不了 TCP / 读不到响应头 `Date`，由本机代跑；只挂 `/__nexusboard/*`。时间接口只读、不落盘，取不到就返回 503 让页面回退本机时钟 |
 | 协议客户端 | `mysql.mjs` | 零依赖 MySQL 协议（握手 v10、`mysql_native_password` / `caching_sha2_password`、单结果集） |
 | 闸门 | `lint.mjs`、`check.mjs`、`test-unit.mjs` | 三道机器闸门，被 `npm run verify` 串起来 |
 | 闸门规则库 | `lib/rules.mjs`、`lib/html-structure.mjs`、`lib/agents-consistency.mjs`、`lib/css-colors.mjs` | 纯函数，**必须可单测**，不得在规则里读环境变量或写文件 |

@@ -29,7 +29,8 @@
 | `health.js` | 项目体检与一键修复 | `auditProject`、`summarize`、`autoFix` |
 | `markdown.js` | 安全 Markdown 渲染 | `renderMarkdown`、`stripMarkdown`、`safeUrl`、`escapeHtml` |
 | `schema.js` | 快照迁移链 | `CURRENT_VERSION`、`MIGRATIONS`、`migrateSnapshot` |
-| `seed-migrate.js` | 演示数据版本迁移：只在「原样旧演示数据」时允许整份重建，用户动过就交给「重置」 | `LEGACY_DEMO_TITLES`、`LEGACY_DEMO_PROJECTS`、`needsDemoReseed` |
+| `seed-migrate.js` | 演示数据版本迁移与滚动排期：只在「原样旧演示数据」时允许整份重建 / 顺延，用户动过就交给「重置」；锚点是建立日 `demoBorn`，游标 `demoShifted` 只补差额 | `LEGACY_DEMO_TITLES`、`LEGACY_DEMO_PROJECTS`、`needsDemoReseed`、`isPristineDemo`、`inferDemoDay`、`dayLocal`、`demoShiftPlan`、`rebaseDemoDates` |
+| `net-time.js` | 网络时间响应体的解析与合理性校验（纯逻辑，不发请求、不碰 DOM）；请求那一半在 `js/app.js`，服务端代取在 `scripts/lib/net-time-server.mjs` | `MAX_NET_SKEW_MS`、`parseEpochMs`、`parseIsoMs`、`parseWorldTimeApi`、`parseWorldClockApi`、`parseTimeApiIo`、`isPlausibleNetTime` |
 | `approval.js` | 轻量审批状态机：四状态 / 四条边 / 动作表，驳回必填理由，已通过不能直接驳回 | `APPROVAL_STATES`、`APPROVAL_LABEL`、`APPROVAL_TONE`、`APPROVAL_ACTIONS`、`normalizeApproval`、`canTransition`、`availableActions`、`applyAction`、`approvalBadge`、`summarize` |
 | `export-xlsx.js` | 零依赖 XLSX 生成：store 模式 zip + inlineStr 单元格，输出确定性字节 | `crc32`、`xmlEscape`、`columnLetter`、`safeSheetName`、`zipStore`、`sheetXml`、`buildWorkbook`、`xlsxFilename` |
 | `dashboard-layout.js` | 仪表盘卡片顺序与显隐：顺序容器内生效、显隐全局，归一化幂等 | `DASHBOARD_CARDS`、`CARD_KEYS`、`defaultLayout`、`normalizeLayout`、`isVisible`、`orderFor`、`moveCard`、`toggleHidden`、`resetLayout`、`summarize` |

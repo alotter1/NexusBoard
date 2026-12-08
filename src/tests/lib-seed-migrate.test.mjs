@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  needsDemoReseed, isPristineDemo, demoDayOf, demoShiftDays, rebaseDemoDates, inferDemoDay,
+  needsDemoReseed, isPristineDemo, demoDayOf, dayLocal, demoShiftPlan, rebaseDemoDates, inferDemoDay,
   LEGACY_DEMO_TITLES, LEGACY_DEMO_PROJECTS, CURRENT_DEMO_TITLES, CURRENT_DEMO_PROJECTS,
 } from "../../js/lib/seed-migrate.js";
 
@@ -120,25 +120,53 @@ test("needsDemoReseed：同版本不重建，版本不同才重建", () => {
   assert.equal(needsDemoReseed(curState(), "2026-12-09.9"), true);
 });
 
-test("demoShiftDays：按 demoDay 算天数，同一天与未来都不动", () => {
+test("demoShiftPlan：老数据按 demoDay 算差额，同一天与过去都不动", () => {
   const s = curState();
-  assert.equal(demoShiftDays(s, "2026-12-10"), 3);
-  assert.equal(demoShiftDays(s, "2026-12-07"), 0);
-  assert.equal(demoShiftDays(s, "2026-12-01"), 0);
+  assert.deepEqual(demoShiftPlan(s, "2026-12-10"), { born: "2026-12-07", target: 3, shifted: 0, delta: 3 });
+  assert.equal(demoShiftPlan(s, "2026-12-07").delta, 0);
+  assert.equal(demoShiftPlan(s, "2026-12-01").delta, 0);
 });
 
-test("demoShiftDays：没有 demoDay 时按最晚完成时间推断", () => {
+test("demoShiftPlan：没有 demoDay 时按最晚完成时间推断", () => {
   const s = curState();
   delete s.meta.demoDay;
   // 最晚完成时间是 2026-12-07，距 12-10 三天
-  assert.equal(demoShiftDays(s, "2026-12-10"), 3);
   assert.equal(inferDemoDay(s), "2026-12-07");
+  assert.deepEqual(demoShiftPlan(s, "2026-12-10"), { born: "2026-12-07", target: 3, shifted: 0, delta: 3 });
 });
 
-test("demoShiftDays：用户动过的数据不参与顺延", () => {
+test("demoShiftPlan：用户动过的数据不参与顺延", () => {
   const s = curState();
   s.tasks[2].title = "改过的标题";
-  assert.equal(demoShiftDays(s, "2026-12-10"), 0);
+  assert.deepEqual(demoShiftPlan(s, "2026-12-10"), { born: "", target: 0, shifted: 0, delta: 0 });
+});
+
+test("demoShiftPlan：锚在建立日只补差额，重复调用不再叠加", () => {
+  const s = curState();
+  delete s.meta.demoDay;
+  s.meta.demoBorn = "2026-12-01";
+  // 建立日到今天 9 天，已经补过 4 天：这次只该补 5 天，而不是把 9 天再补一遍
+  s.meta.demoShifted = 4;
+  assert.deepEqual(demoShiftPlan(s, "2026-12-10"), { born: "2026-12-01", target: 9, shifted: 4, delta: 5 });
+  // 补完把游标推到 target，同一天再进来差额为 0
+  s.meta.demoShifted = 9;
+  assert.equal(demoShiftPlan(s, "2026-12-10").delta, 0);
+});
+
+test("demoShiftPlan：今天早于建立日、或游标跑在前面时不往回平移", () => {
+  const s = curState();
+  delete s.meta.demoDay;
+  s.meta.demoBorn = "2026-12-10";
+  assert.equal(demoShiftPlan(s, "2026-12-01").delta, 0);
+  s.meta.demoShifted = 12;
+  assert.equal(demoShiftPlan(s, "2026-12-10").delta, 0);
+});
+
+test("dayLocal：按本地时区出日期串，深夜不跟 UTC 跑到前一天", () => {
+  assert.equal(dayLocal(new Date(2026, 11, 10, 23, 30, 0).getTime()), "2026-12-10");
+  assert.equal(dayLocal(new Date(2026, 11, 10, 0, 5, 0).getTime()), "2026-12-10");
+  assert.equal(dayLocal(0), "");
+  assert.equal(dayLocal(NaN), "");
 });
 
 test("rebaseDemoDates：到期、创建、评论、动态一起平移", () => {
