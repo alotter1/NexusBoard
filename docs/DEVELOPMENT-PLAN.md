@@ -27,6 +27,7 @@
 | M13 能力模块与真实链路 | 2026-12-05 | CHG-2026-12-05-04～12：MySQL 与 TLS 真实实例实证、公式 / 报表 / 流程可视化 / 路线图 / 容量、高级图表、格式扩展、搜索索引、甘特基线、番茄钟、模板、校验器 | `js/lib/` 新增十一个模块、`scripts/mysql.mjs`、SPEC-20～SPEC-31 | 已完成 |
 | M14 评审收口与安全 | 2026-12-07 | CHG-20261207-01～07：代码库安全闸门、审批流与 XLSX、仪表盘布局与风险登记、WebDAV 真实链路、动效统一、清占位与建立版本库 | `scripts/lib/rules.mjs`、`js/lib/approval.js`、`js/lib/risk-register.js`、`scripts/verify-dav.mjs`、`.github/workflows/verify.yml`、SPEC-32～SPEC-35 | 已完成 |
 | M15 规约与界面收口 | 2026-12-08 | CHG-20261208-01～04：AGENTS 矛盾修正、速查与机器校验、登录层重构、全仓体检修正 | `docs/CONVENTIONS.md`、`docs/BOUNDARY-CASES.md`、`scripts/color-baseline.mjs`、`scripts/lib/agents-manifest.mjs`、`index.html`、`css/style.css` | 已完成 |
+| M16 单文件交付 | 2026-12-08 | CHG-20261208-05：Node SEA 打包成 `NexusBoard.exe`，内嵌 Node 运行时与全部前端资源，双击自解压启动 | `scripts/build-exe.mjs`、`package.json`（`build:exe`）、`.gitignore`（`build/`） | 已完成 |
 
 ## 3. 工作分解（WBS）
 
@@ -97,10 +98,11 @@ SRS/FR  →  SPEC/AC  →  变更计划  →  数据契约  →  纯逻辑  → 
 
 ## 9. 当前状态与后续计划
 
-截至 2026-12-08，M0～M15 全部完成。最近一轮验证：lint 0（163 文件）、单测 2242 条全过、WebDAV 链路 22 项全过、check 15 项全过、E2E 138/138。后续如继续开发，按优先级排列的候选工作：
+截至 2026-12-08，M0～M16 全部完成。最近一轮验证：lint 0（164 文件）、单测 2242 条全过、WebDAV 链路 22 项全过、check 15 项全过、E2E 138/138；打包产物 `build/NexusBoard.exe` 已完成登录 → 看板 → 视图切换的真实冒烟（控制台错误 0）。后续如继续开发，按优先级排列的候选工作：
 
 1. 补「21MB 导入被拒」的端到端用例：`docs/BOUNDARY-CASES.md` 第 8 项目前只有人工口径，缺 AC 与 TC-E。
 2. 触屏设备上的密码可见性按钮命中区只有 28×28，低于 44px 的通行建议；需真机复核后再决定是否放大。
 3. Safari / Firefox 未做像素级比对：Canvas 圆环、入场动画与视图过渡只在 Chromium 内核下取证。
 4. `npm run bench` 不进闸门：渲染耗时阈值跨机器不稳定，只作参考，不作阻断。
 5. 行级覆盖率仍未引入（零依赖约束下不引 c8），覆盖率只能按模块级口径统计。
+6. `NexusBoard.exe` 未签名、不支持增量更新，也没有做 XP / ARM64 之外的架构验证；只在本机 Windows 11 x64 上实测过。

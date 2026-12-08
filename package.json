@@ -17,6 +17,7 @@
     "verify:mysql": "node scripts/verify-mysql.mjs",
     "change": "node scripts/new-change.mjs",
     "bench": "node scripts/bench-render.mjs",
+    "build:exe": "node scripts/build-exe.mjs",
     "bench:colors": "node scripts/color-baseline.mjs",
     "check:colors": "node scripts/color-baseline.mjs --update"
   }

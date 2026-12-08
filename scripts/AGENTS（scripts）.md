@@ -3,7 +3,7 @@
 > 规约版本：v1.0 ｜ 更新日期：2026-12-08 ｜ 关联变更：CHG-20261208-02
 > 变更历史：v1.0（2026-12-08）建立版本号，补「速查清单」，见 CHG-20261208-02
 
-> 覆盖：`scripts/*.mjs`（14 个入口）与 `scripts/lib/*.mjs`（11 个文件 = 7 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` / `agents-manifest` / `css-colors` + 4 个单测）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
+> 覆盖：`scripts/*.mjs`（15 个入口）与 `scripts/lib/*.mjs`（11 个文件 = 7 个库 `db-api` / `dav-api` / `rules` / `html-structure` / `agents-consistency` / `agents-manifest` / `css-colors` + 4 个单测）。下表按职责混排，文件名带 `lib/` 前缀的就是库或库的单测。
 > 上级：根 `AGENTS.md`（总纲）。冲突时以根文件为准。
 > 原则：**这里的代码只服务两条链路**——本地启动（给人用）与闸门校验（给代理用）。任何一段都不得成为「运行界面必需但没人测」的黑盒。
 
@@ -18,6 +18,7 @@
 | 闸门规则库 | `lib/rules.mjs`、`lib/html-structure.mjs`、`lib/agents-consistency.mjs`、`lib/css-colors.mjs` | 纯函数，**必须可单测**，不得在规则里读环境变量或写文件 |
 | 唯一清单 | `lib/agents-manifest.mjs` | 17 份 AGENTS 的路径清单与命名规则；`check` 与本目录外的汇总生成器都读它，**不许再写第二份** |
 | 真机验证 | `verify-dav.mjs`、`verify-mysql.mjs` | 自带靶场跑真协议，不依赖外部账号 |
+| 交付打包 | `build-exe.mjs` | Node SEA：把 `css` / `js` / `src` / `icons` / `index.html` / `serve.mjs` 压进单文件 exe，运行期自带 Node。**唯一**允许调 `npx` 的脚本，且只在构建期 |
 | 制造与辅助 | `new-change.mjs`、`make-icons.mjs`、`bench-render.mjs`、`color-baseline.mjs`、`doctor.mjs`、`gen-deepen.mjs`、`gen-lib-ext.mjs` | 生成器与诊断；`gen-*` 是一次性溯源工具，**不再重跑**；`color-baseline.mjs` 只有带 `--update` 才写文件 |
 
 ## 2. 命令入口
@@ -32,6 +33,7 @@
 | `npm run verify:dav` | `verify-dav.mjs`（22 项） | 是 |
 | `npm run verify:mysql` | `verify-mysql.mjs` | 是 |
 | `npm run doctor` | `doctor.mjs` | 是 |
+| `npm run build:exe` | `build-exe.mjs`（构建 + 起 exe 冒烟；`--no-smoke` 跳过冒烟） | 是 |
 | `npm run change` | `new-change.mjs` | 是 |
 | `npm run bench` | `bench-render.mjs`（需本机浏览器，不进闸门） | 是 |
 | `npm run bench:colors` | `color-baseline.mjs`（只统计） | 是 |
@@ -39,7 +41,7 @@
 
 ## 3. 红线
 
-1. **零第三方依赖**。只用 `node:` 内置模块。要加 `express` / `mysql2` / `sharp` / `jszip` 一律拒绝——这是项目总纲第 1 条，不是偏好。
+1. **零第三方依赖**。只用 `node:` 内置模块。要加 `express` / `mysql2` / `sharp` / `jszip` 一律拒绝——这是项目总纲第 1 条，不是偏好。**唯一例外是 `build-exe.mjs` 构建期用 `npx` 拉 `postject`（约 1 MB，只用于把 SEA blob 注入 exe）**：它不进 `package.json` 的 `dependencies`、不进任何运行路径、不打进产物；运行期红线不变。见 `docs/decisions.md` D-81。
 2. **`check.mjs` 只准变严，不准变松**。为了让自己改的代码过关而放宽判据，等于删掉那条约束；确需调整必须在 `docs/decisions.md` 记「原来错在哪、新判据为什么能描述正确状态」。
 3. **判据必须是正向的**。「文件头出现『占位』二字」这种反向可绕过的判据是历史教训（D-73）：桩函数只要写「已清除占位」就能过关。新增判据一律问一句：**它能不能被「声称做到了」骗过去？**
 4. **`serve.mjs` 的启动器契约不可改**：应用窗口必须 `detached` + `unref`（启动器退出不能带走窗口）；单实例分支只活 900ms；端口冲突要报可读错误而不是静默换端口。`check` 第 12 项用正则守这三条。
@@ -63,13 +65,16 @@
 ## 5. 已知缺口（不要假装没有）
 
 - `.github/workflows/verify.yml` 写好了，但**没有远端仓库，CI 从未实跑**；本地只能验语法与步骤。
+- `build-exe.mjs` 的产物是**未签名**的：Node 官方可执行文件的签名在注入 blob 后失效，Windows SmartScreen 首次运行会拦一次（选「更多信息 → 仍要运行」）。要消掉这一下必须买代码签名证书，超出课程项目范围。
+- exe 体积约 84 MB 且**不支持增量更新**：每次 `npm run build:exe` 都是全量重打、重新生成指纹目录，旧版本留在 `%LOCALAPPDATA%\NexusBoard\` 下需要手工清。
+- `build/` 与 `dist/` 已被 `lint` / `check` 的 `SKIP_DIRS` 排除：打过包与没打过包，闸门的文件数与代码行数必须一致，否则「有没有构建」会改变判定结果。
 - `make-icons.mjs` 生成的 PNG 未做像素级比对，只保证尺寸与 CRC 正确。
 - `gen-deepen.mjs` / `gen-lib-ext.mjs` 是历史生成器，保留用于溯源；重跑会覆盖对应模块，**没有幂等保护**。
 - `verify-mysql.mjs` 只在无 TLS 的本地 MySQL 上跑过，`caching_sha2_password` 的完整握手路径由单测覆盖、未对真库验证。
 
 ## 速查清单（改代码前扫一眼）
 
-- [ ] 是否只用 Node 内置模块（零依赖）
+- [ ] 是否只用 Node 内置模块（零依赖；`build-exe.mjs` 的 `npx postject` 是唯一构建期例外）
 - [ ] 输出是否压成几行、失败是否非零退出
 - [ ] 是否只读（写文件必须是显式 `--update` 之类）
 - [ ] 新脚本是否进了 `package.json` 与本文件表格

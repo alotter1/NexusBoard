@@ -22,7 +22,8 @@ import {
 } from "./lib/agents-consistency.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SKIP_DIRS = new Set(["node_modules", ".git", ".workbuddy"]);
+/* build / dist 是构建产物（npm run build:exe）：不参与 lint、不计入代码行数，否则「有没有打过包」会改变闸门结果 */
+const SKIP_DIRS = new Set(["node_modules", ".git", ".workbuddy", "build", "dist"]);
 const started = Date.now();
 const rows = [];
 

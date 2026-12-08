@@ -2,6 +2,8 @@
 
 看板式项目管理工作台。零框架、零构建、零第三方运行时依赖——双击一个文件就能用。
 
+**免安装版**：`build/NexusBoard.exe` 是打包好的单文件（内嵌 Node 运行时与全部前端资源，约 84 MB），双击即用，目标机器不需要装 Node 或 Python。由 `npm run build:exe` 生成，产物不入库。
+
 《软件工程》课程设计项目。原生 HTML / CSS / JavaScript（ES Module）实现，含十个视图、数据源适配、文档导入、MySQL 工作台、WebDAV 同步与 PWA 外壳。
 
 ## 快速开始（30 秒）
@@ -16,6 +18,8 @@
 ```
 
 首次启动会自动补建演示账号；忘记密码时点登录页的「重置演示账号密码」。
+
+**机器上什么都没有**：先用 `npm run build:exe` 打一个 `build/NexusBoard.exe` 拷过去双击。它会把资源自解压到 `%LOCALAPPDATA%\NexusBoard\` 再起同一份服务，之后行为与两个启动器完全一致。
 
 **双击没反应怎么办**：改用 **`启动NexusBoard.cmd`**，它会保留控制台并打印实际端口、所用运行时与报错。
 
@@ -48,6 +52,7 @@ npm run verify      # lint → 2,242 条单测 → 22 项 WebDAV 链路 → chec
 | `npm run test:e2e` | 真实端到端（无头 Edge + CDP），138 条，报告写 `docs/e2e-results.json` |
 | `npm run check` | 15 项一致性：语法、代码规模、AGENTS 齐全 / 命名、占位标注、版本串与模块写法唯一、零外链、无密钥、E2E 新鲜度、规格完整、矩阵完整、变更格式、启动器契约、AGENTS 与实现一致、代码规约（键名 / 颜色基线）、HTML 结构 |
 | `npm run doctor` | 环境自检：运行时、端口占用、浏览器可用性 |
+| `npm run build:exe` | 用 Node SEA 打包成单文件 `build/NexusBoard.exe`（构建期需一次网络拉取注入器 `postject`；产物运行时零依赖，内置冒烟自检） |
 
 ## 目录结构
 
