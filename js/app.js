@@ -1009,11 +1009,20 @@ function bindDataSourceUI() {
 }
 
 /* ---------- 种子数据 ---------- */
+/* 演示数据的两条硬要求，改之前先想清楚：
+   1) 到期时间要铺开。绝大多数落在未来 5～60 天，只留 2 条已逾期用来演示红色告警。
+      全铺在未来，逾期状态没人见过；全挤在近一周，演示两天后整块板全红。
+   2) 阶段要铺满。五列都有卡，子任务完成度从 0/3 到 3/3，已完成任务的完成时间散在
+      过去四周，燃尽图、周期分布、日历才有形状可看。
+   日期一律相对「首次渲染那一刻」算，所以隔几天再打开也不会成片逾期。 */
+const SEED_VERSION = "2026-12-08.2";
+
 function seed() {
   const today = Date.now();
-  state.meta = { seq: 0 };
-  const p1 = { id: uid("p"), name: "官网 2.0 改版", color: PALETTE[0], createdAt: today };
-  const p2 = { id: uid("p"), name: "移动端 App", color: PALETTE[1], createdAt: today };
+  const d = (n) => today + n * DAY;
+  state.meta = { seq: 0, timer: null, seed: SEED_VERSION };
+  const p1 = { id: uid("p"), name: "官网 2.0 改版", color: PALETTE[0], createdAt: d(-92) };
+  const p2 = { id: uid("p"), name: "移动端 App", color: PALETTE[1], createdAt: d(-64) };
   state.projects = [p1, p2];
   state.activeProjectId = p1.id;
   state.theme = "light";
@@ -1023,46 +1032,102 @@ function seed() {
   const c2 = mkCols(p2.id, ["待办", "进行中", "已完成"]);
   state.columns = [...c1, ...c2];
 
+  /* 子任务 / 评论 / 动态用短元组写，行数省一半，读起来还是一行一件事 */
   const mkTask = (projectId, columnId, title, opts = {}) => ({
     id: uid("t"), projectId, columnId,
     title, desc: opts.desc || "",
     priority: opts.priority || "medium",
     assignee: opts.assignee || "",
-    due: opts.due ? new Date(opts.due).toISOString().slice(0, 10) : "",
+    due: opts.due == null ? "" : new Date(opts.due).toISOString().slice(0, 10),
     estimate: opts.estimate ?? 0,
     tags: opts.tags || [],
-    subtasks: opts.subtasks || [],
+    subtasks: (opts.subtasks || []).map(([text, done]) => ({ text, done })),
     blockedBy: [],
-    comments: [],
-    activity: [{ at: opts.createdAt || today, author: "系统", text: "任务创建（演示数据）" }],
-    createdAt: opts.createdAt || today - Math.floor(Math.random() * 6) * DAY,
+    comments: (opts.comments || []).map(([author, text, at]) => ({ id: uid("cm"), author, text, at })),
+    activity: (opts.activity || []).map(([author, text, at]) => ({ at, author, text })),
+    createdAt: opts.createdAt ?? d(-14),
     completedAt: opts.completedAt || null,
     archived: !!opts.archived,
   });
 
   const [tb, ds, dv, ts, dn] = c1.map(c => c.id);
-  const mem = ["小明", "阿花", "David", "琳琳"];
   state.tasks = [
-    mkTask(p1.id, tb, "新版首页 Hero 区视觉稿", { priority: "high", assignee: "阿花", due: today + 2 * DAY, tags: ["设计"], estimate: 8, subtasks: [{ text: "竞品分析", done: true }, { text: "出 3 版方案", done: false }] }),
-    mkTask(p1.id, tb, "用户调研问卷设计与发放", { priority: "low", assignee: "琳琳", tags: ["调研"], estimate: 4 }),
-    mkTask(p1.id, ds, "导航栏交互优化", { priority: "medium", assignee: "阿花", due: today + 1 * DAY, tags: ["设计", "体验"], estimate: 5 }),
-    mkTask(p1.id, dv, "响应式布局适配移动端", { priority: "high", assignee: "小明", due: today - 1 * DAY, tags: ["前端"], estimate: 12, subtasks: [{ text: "断点梳理", done: true }, { text: "栅格实现", done: true }, { text: "真机验证", done: false }] }),
-    mkTask(p1.id, dv, "接入 CDN 与图片懒加载", { priority: "medium", assignee: "David", tags: ["性能"], estimate: 6 }),
-    mkTask(p1.id, ts, "跨浏览器兼容性测试", { priority: "medium", assignee: "琳琳", due: today + 3 * DAY, tags: ["测试"], estimate: 8 }),
-    mkTask(p1.id, dn, "技术选型评审", { priority: "low", assignee: "David", tags: ["架构"], estimate: 3, completedAt: today - 2 * DAY }),
-    mkTask(p1.id, dn, "CI/CD 流水线搭建", { priority: "medium", assignee: "小明", tags: ["DevOps"], estimate: 6, completedAt: today - 1 * DAY }),
-    mkTask(p1.id, dn, "品牌色与字体规范落地", { priority: "low", assignee: "阿花", tags: ["设计"], estimate: 4, completedAt: today }),
-    mkTask(p1.id, dv, "SEO 站点地图与 meta 优化", { priority: "urgent", assignee: "小明", due: today, tags: ["前端", "SEO"], estimate: 3 }),
-    mkTask(p1.id, tb, "多语言支持方案调研", { priority: "low", tags: ["调研"], estimate: 5, archived: true, completedAt: today - 3 * DAY }),
+    /* 待办：还没动，到期都在半个月以外 */
+    mkTask(p1.id, tb, "用户调研问卷设计与发放", { priority: "high", assignee: "琳琳", due: d(12), tags: ["调研"], estimate: 4, createdAt: d(-38),
+      subtasks: [["问卷初稿", true], ["投放与回收", false], ["结果分析", false]],
+      comments: [["琳琳", "问题从 24 条砍到 15 条，控制在 5 分钟内填完", d(-5)]] }),
+    mkTask(p1.id, tb, "多语言支持方案调研", { priority: "low", assignee: "阿花", due: d(46), tags: ["调研"], estimate: 5, createdAt: d(-20) }),
+    mkTask(p1.id, tb, "旧站内容迁移清单梳理", { priority: "medium", assignee: "David", due: d(31), tags: ["运营", "内容"], estimate: 8, createdAt: d(-26) }),
+    mkTask(p1.id, tb, "无障碍读屏适配评估", { priority: "medium", assignee: "琳琳", due: d(38), tags: ["体验"], estimate: 6, createdAt: d(-18),
+      subtasks: [["读屏器清单", true], ["关键路径抽查", false]] }),
+    mkTask(p1.id, tb, "站点性能预算制定", { priority: "low", assignee: "小明", due: d(60), tags: ["性能"], estimate: 3, createdAt: d(-12) }),
+
+    /* 设计中：方案在推进，子任务完成度各不相同 */
+    mkTask(p1.id, ds, "新版首页 Hero 区视觉稿", { priority: "high", assignee: "阿花", due: d(6), tags: ["设计"], estimate: 8, createdAt: d(-33),
+      subtasks: [["竞品分析", true], ["出 3 版方案", true], ["定稿评审", false]],
+      comments: [["阿花", "第二版把主标题压到 44px，你那边看下留白", d(-3)]],
+      activity: [["阿花", "上传第 3 版视觉稿", d(-2)], ["小明", "提出移动端断点建议", d(-1)]] }),
+    mkTask(p1.id, ds, "导航栏交互优化", { priority: "medium", assignee: "阿花", due: d(9), tags: ["设计", "体验"], estimate: 5, createdAt: d(-22),
+      subtasks: [["焦点态梳理", true], ["动效标注", false]] }),
+    mkTask(p1.id, ds, "品牌色与字体规范落地", { priority: "low", assignee: "阿花", due: d(21), tags: ["设计"], estimate: 4, createdAt: d(-41) }),
+    mkTask(p1.id, ds, "案例详情页版式设计", { priority: "medium", assignee: "David", due: d(28), tags: ["设计"], estimate: 7, createdAt: d(-16) }),
+
+    /* 开发中：主战场，含 1 条逾期用于演示告警 */
+    mkTask(p1.id, dv, "响应式布局适配移动端", { priority: "high", assignee: "小明", due: d(4), tags: ["前端"], estimate: 12, createdAt: d(-29),
+      subtasks: [["断点梳理", true], ["栅格实现", true], ["真机验证", false]],
+      activity: [["小明", "开始实现 768 / 1024 两档断点", d(-4)]] }),
+    mkTask(p1.id, dv, "接入 CDN 与图片懒加载", { priority: "medium", assignee: "David", due: d(16), tags: ["性能"], estimate: 6, createdAt: d(-19) }),
+    mkTask(p1.id, dv, "首页组件化重构", { priority: "high", assignee: "小明", due: d(11), tags: ["前端", "架构"], estimate: 14, createdAt: d(-27),
+      subtasks: [["目录结构", true], ["拆卡片组件", true], ["清理旧脚本", false]] }),
+    mkTask(p1.id, dv, "SEO 站点地图与 meta 优化", { priority: "urgent", assignee: "小明", due: d(2), tags: ["前端", "SEO"], estimate: 3, createdAt: d(-9) }),
+    mkTask(p1.id, dv, "表单校验与错误提示统一", { priority: "medium", assignee: "琳琳", due: d(18), tags: ["前端", "体验"], estimate: 5, createdAt: d(-14) }),
+    mkTask(p1.id, dv, "登录页表单可访问性修复", { priority: "high", assignee: "琳琳", due: d(-2), tags: ["体验", "前端"], estimate: 3, createdAt: d(-21),
+      subtasks: [["复现读屏路径", true], ["补 aria 描述", false]],
+      comments: [["琳琳", "焦点顺序在密码可见性按钮上断了一次，待修", d(-3)]] }),
+    mkTask(p1.id, dv, "埋点 SDK 接入", { priority: "low", assignee: "小明", due: d(35), tags: ["数据"], estimate: 4, createdAt: d(-11) }),
+
+    /* 测试：等开发交付，到期比开发晚一档 */
+    mkTask(p1.id, ts, "跨浏览器兼容性测试", { priority: "medium", assignee: "琳琳", due: d(13), tags: ["测试"], estimate: 8, createdAt: d(-15),
+      subtasks: [["Safari 基线", true], ["Firefox 基线", false], ["回归报告", false]] }),
+    mkTask(p1.id, ts, "首屏性能回归压测", { priority: "high", assignee: "David", due: d(7), tags: ["性能", "测试"], estimate: 6, createdAt: d(-8) }),
+    mkTask(p1.id, ts, "表单与校验用例设计", { priority: "medium", assignee: "琳琳", due: d(19), tags: ["测试"], estimate: 5, createdAt: d(-13) }),
+    mkTask(p1.id, ts, "灰度发布 checklist 评审", { priority: "low", assignee: "David", due: d(25), tags: ["DevOps"], estimate: 2, createdAt: d(-6) }),
+
+    /* 已完成：完成时间散在过去四周，燃尽图与周期分布才有斜率 */
+    mkTask(p1.id, dn, "技术选型评审", { priority: "low", assignee: "David", due: d(-4), tags: ["架构"], estimate: 3, createdAt: d(-38), completedAt: d(-4),
+      activity: [["David", "结论：不引框架，原生 ES Module + 自写工具链", d(-6)]] }),
+    mkTask(p1.id, dn, "CI/CD 流水线搭建", { priority: "medium", assignee: "小明", due: d(-2), tags: ["DevOps"], estimate: 6, createdAt: d(-30), completedAt: d(-2) }),
+    mkTask(p1.id, dn, "信息架构与站点地图", { priority: "medium", assignee: "阿花", due: d(0), tags: ["设计"], estimate: 5, createdAt: d(-45), completedAt: d(0) }),
+    mkTask(p1.id, dn, "视觉规范 v0.1", { priority: "low", assignee: "阿花", due: d(0), tags: ["设计"], estimate: 4, createdAt: d(-52), completedAt: d(0) }),
+    mkTask(p1.id, tb, "旧版首页改版探索", { priority: "low", assignee: "David", estimate: 5, createdAt: d(-80), completedAt: d(-35), archived: true }),
   ];
 
   const [t2b, t2a, t2d] = c2.map(c => c.id);
   state.tasks.push(
-    mkTask(p2.id, t2b, "登录/注册流程设计", { priority: "high", assignee: "阿花", due: today + 4 * DAY, tags: ["设计"], estimate: 6 }),
-    mkTask(p2.id, t2b, "推送服务选型", { priority: "medium", assignee: "David", tags: ["架构"], estimate: 4 }),
-    mkTask(p2.id, t2a, "首屏启动速度优化", { priority: "urgent", assignee: "小明", due: today + 1 * DAY, tags: ["性能"], estimate: 10 }),
-    mkTask(p2.id, t2d, "项目脚手架搭建", { priority: "medium", assignee: "小明", estimate: 3, completedAt: today - 1 * DAY }),
+    mkTask(p2.id, t2b, "推送服务选型", { priority: "medium", assignee: "David", due: d(26), tags: ["架构"], estimate: 4, createdAt: d(-30) }),
+    mkTask(p2.id, t2b, "账号体系与第三方登录", { priority: "high", assignee: "阿花", due: d(33), tags: ["设计", "架构"], estimate: 6, createdAt: d(-24) }),
+    mkTask(p2.id, t2b, "离线缓存策略设计", { priority: "low", assignee: "小明", due: d(52), tags: ["架构", "性能"], estimate: 5, createdAt: d(-17) }),
+
+    mkTask(p2.id, t2a, "登录/注册流程设计", { priority: "high", assignee: "阿花", due: d(8), tags: ["设计"], estimate: 6, createdAt: d(-26),
+      subtasks: [["流程图", true], ["异常分支", true], ["高保真", false]] }),
+    mkTask(p2.id, t2a, "首屏启动速度优化", { priority: "urgent", assignee: "小明", due: d(3), tags: ["性能"], estimate: 10, createdAt: d(-20),
+      subtasks: [["启动耗时埋点", true], ["懒加载改造", false]],
+      activity: [["小明", "冷启动 2.4s → 1.7s，还差首屏图片", d(-2)]] }),
+    mkTask(p2.id, t2a, "推送权限引导弹窗", { priority: "high", assignee: "琳琳", due: d(-1), tags: ["体验"], estimate: 2, createdAt: d(-15) }),
+    mkTask(p2.id, t2a, "消息中心列表页", { priority: "medium", assignee: "David", due: d(15), tags: ["前端"], estimate: 7, createdAt: d(-12) }),
+
+    mkTask(p2.id, t2d, "项目脚手架搭建", { priority: "medium", assignee: "小明", due: d(-6), tags: ["架构"], estimate: 3, createdAt: d(-40), completedAt: d(-6) }),
+    mkTask(p2.id, t2d, "设计稿切图规范", { priority: "low", assignee: "阿花", due: d(-4), tags: ["设计"], estimate: 2, createdAt: d(-26), completedAt: d(-4) }),
+    mkTask(p2.id, t2d, "接口联调环境", { priority: "medium", assignee: "David", due: d(-2), tags: ["DevOps"], estimate: 4, createdAt: d(-22), completedAt: d(-2) }),
   );
+
+  /* 两条依赖：让「阻塞」这一阶段在板子上真的看得见（子任务卡在上游没交付） */
+  const byTitle = (t) => state.tasks.find(x => x.title === t);
+  [["表单校验与错误提示统一", "首页组件化重构"], ["消息中心列表页", "首屏启动速度优化"]]
+    .forEach(([child, parent]) => {
+      const c = byTitle(child), p = byTitle(parent);
+      if (c && p) c.blockedBy = [p.id];
+    });
 
   ensureTaskCodes();
 }
@@ -3924,8 +3989,6 @@ function renderGantt() {
   const rangeLabel = `${firstDate.getFullYear()}/${String(firstDate.getMonth() + 1).padStart(2, "0")} — ${lastDate.getFullYear()}/${String(lastDate.getMonth() + 1).padStart(2, "0")}`;
   const grid = [
     `<rect class="gantt-head-bg" x="0" y="0" width="${width}" height="${headH}"/>`,
-    `<text class="gantt-range-text" x="12" y="19">${rangeLabel}</text>`,
-    `<text class="gantt-range-text dim" x="12" y="36">共 ${days} 天 · ${rows.length} 项</text>`,
   ];
   for (let i = 0; i <= days; i += 1) {
     const x = labelW + i * dayW;
@@ -3937,7 +4000,7 @@ function renderGantt() {
       grid.push(`<text class="gantt-head-text" x="${x + 4}" y="${headH - 12}">${date.getMonth() + 1}/${date.getDate()}</text>`);
     }
   }
-  grid.push(`<line class="gantt-label-split" x1="${labelW}" y1="0" x2="${labelW}" y2="${height}"/>`);
+  // 分隔线画在粘性标签层里，见 ⑦
 
   // ③ 今日竖线与胶囊标签
   const today = `<line class="gantt-today" x1="${todayX}" y1="${headH - 6}" x2="${todayX}" y2="${height - 12}"/>
@@ -3946,6 +4009,7 @@ function renderGantt() {
 
   // ④ 任务条：条心坐标同时登记给依赖线用
   const positions = new Map();
+  const rowLabels = [];
   const bars = rows.map((row, i) => {
     const y = headH + i * rowH;
     const x = xOf(row.start);
@@ -3956,9 +4020,12 @@ function renderGantt() {
     const isCritical = showCritical && critical.has(row.task.id);
     const color = PRIORITY_COLOR[row.task.priority] || PRIORITY_COLOR.medium;
     const title = row.task.title.length > 16 ? `${row.task.title.slice(0, 16)}…` : row.task.title;
-    return `<g class="gantt-row" data-gantt-tid="${row.task.id}">
+    // 标签单独攒着，最后画进左侧粘性层：横向滚动时任务名不能跟着跑出去
+    rowLabels.push(`<g class="gantt-row" data-gantt-tid="${row.task.id}">
       <text class="gantt-row-label" x="12" y="${y + 15}">${esc(title)}</text>
       <text class="gantt-row-code" x="12" y="${y + 29}">${esc(row.task.code || "")} · ${esc(row.task.assignee || "未分配")}</text>
+    </g>`);
+    return `<g class="gantt-row" data-gantt-tid="${row.task.id}">
       <rect class="gantt-bar${isCritical ? " critical" : ""}" x="${x}" y="${barY}" width="${w}" height="${barH}" fill="${color}" rx="6"/>
       <rect class="gantt-bar-gloss" x="${x + 1}" y="${barY + 1}" width="${Math.max(0, w - 2)}" height="${Math.max(0, barH / 2 - 1)}" rx="5"/>
       ${w > 46 ? `<text class="gantt-bar-hours" x="${x + 8}" y="${barY + barH / 2 + 3.5}">${row.task.estimate ? `${row.task.estimate}h` : ""}</text>` : ""}
@@ -4004,6 +4071,15 @@ function renderGantt() {
       ${today}
       ${bars.join("")}
       ${deps.join("")}
+      <g class="gantt-pin">
+        <rect class="gantt-pin-head" x="-8" y="0" width="${labelW + 8}" height="${headH}"/>
+        ${rows.map((row, i) => `<rect class="gantt-pin-bg${i % 2 ? " alt" : ""}" x="-8" y="${headH + i * rowH - 4}" width="${labelW + 8}" height="${rowH - 6}" rx="7"/>`).join("")}
+        <line class="gantt-grid-line" x1="${labelW}" y1="${headH - 8}" x2="${labelW}" y2="${height - 12}"/>
+        <text class="gantt-range-text" x="12" y="19">${rangeLabel}</text>
+        <text class="gantt-range-text dim" x="12" y="36">共 ${days} 天 · ${rows.length} 项</text>
+        ${rowLabels.join("")}
+        <line class="gantt-label-split" x1="${labelW}" y1="0" x2="${labelW}" y2="${height}"/>
+      </g>
     </svg>
     <div class="gantt-legend">
       <span><i style="background:${PRIORITY_COLOR.high}"></i>高优先级</span>
@@ -4034,7 +4110,13 @@ function renderGantt() {
   };
   wrap.onmouseleave = () => focusDeps(null);
   // 打开视图时把今天滚到可视区中间，避免长项目落到最左侧
+  const pin = wrap.querySelector(".gantt-pin");
+  const stickLabels = () => {
+    if (pin) pin.setAttribute("transform", `translate(${wrap.scrollLeft},0)`);
+  };
+  wrap.onscroll = stickLabels;
   wrap.scrollLeft = Math.max(0, todayX - 420);
+  stickLabels();
 }
 
 $("#ganttZoom").onchange = renderGantt;
