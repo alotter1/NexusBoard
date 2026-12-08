@@ -10,7 +10,7 @@ import { compileQuery, formatQueryError } from "./lib/query/index.js";
 import { criticalPath } from "./lib/dag.js";
 import { renderMarkdown } from "./lib/markdown.js";
 import { migrateSnapshot, CURRENT_VERSION } from "./lib/schema.js";
-import { needsDemoReseed } from "./lib/seed-migrate.js";
+import { needsDemoReseed, isPristineDemo, demoDayOf, demoShiftDays, rebaseDemoDates } from "./lib/seed-migrate.js";
 import { runRules, validateRule, describeRule, TRIGGERS, ACTIONS, CONDITION_FIELDS } from "./lib/automation.js";
 import { auditProject, summarize as summarizeHealth, autoFix } from "./lib/health.js";
 import { summarize as summarizeWork, formatWeekly, weekRange, formatDuration, activeSeconds } from "./lib/worklog.js";
@@ -153,7 +153,14 @@ function applySnapshot(raw) {
   state.tasks = (Array.isArray(d.tasks) ? d.tasks : []).map(normalizeTask).filter(Boolean);
   state.activeProjectId = d.activeProjectId || state.projects[0]?.id || null;
   state.theme = d.theme === "dark" ? "dark" : "light";
-  state.meta = { seq: Number(d.meta?.seq) || 0, timer: d.meta?.timer || null };
+  /* meta 除 seq / timer 外还装着演示数据的锚点（seed 版本、demoDay、demoComments）。
+     这里只挑两个字段重建，会把其余字段在每次读盘时静默丢掉——表现为「种子版本号
+     永远是空、每天都在重新种」，所以先摊开原值再覆盖这两个受控字段。 */
+  state.meta = {
+    ...(d.meta && typeof d.meta === "object" ? d.meta : {}),
+    seq: Number(d.meta?.seq) || 0,
+    timer: d.meta?.timer || null,
+  };
   state.rules = Array.isArray(d.rules) ? d.rules : [];
   state.audit = Array.isArray(d.audit) ? d.audit : [];
   state.customFields = Array.isArray(d.customFields) ? d.customFields : [];
@@ -1135,6 +1142,11 @@ function seed() {
       if (c && p) c.blockedBy = [p.id];
     });
 
+
+  /* 给「滚动排期」留锚点：今天几号、种下了几条评论。
+     前者决定下次打开要不要整体顺延，后者用来区分「种子的评论」与「用户写的评论」。 */
+  state.meta.demoDay = demoDayOf(today);
+  state.meta.demoComments = state.tasks.reduce((n, x) => n + x.comments.length, 0);
   ensureTaskCodes();
 }
 
@@ -6477,11 +6489,28 @@ async function startApp() {
   initDataSource();
   const loaded = await loadFromDataSource();
   let reseeded = false;
+  let shiftedDays = 0;
   if (!loaded) {
     seed(); save();
   } else if (needsDemoReseed(state, SEED_VERSION)) {
     // 本地是上一版原样演示数据（用户没动过）：整份重建，否则改完 seed 也看不到新数据
     seed(); save(); reseeded = true;
+  } else if (isPristineDemo(state)) {
+    /* 原样演示数据按天顺延：种子里所有日期都是相对「种下去那一刻」算的，
+       隔几天不打开，到期日就全掉到过去、整块板逐条变红。这里每天首次打开时整体平移一次，
+       用户自己动过（改标题 / 加任务 / 写评论）就不再碰，交给他自己决定。 */
+    const todayIso = demoDayOf(Date.now());
+    state.meta = state.meta || {};
+    shiftedDays = demoShiftDays(state, todayIso);
+    if (shiftedDays > 0) {
+      state.tasks = rebaseDemoDates(state.tasks, shiftedDays);
+      state.meta.demoDay = todayIso;
+      save();
+    } else if (state.meta.demoDay !== todayIso) {
+      // 本功能上线前种下的数据没有 demoDay：先认领今天，明天起才开始顺延
+      state.meta.demoDay = todayIso;
+      save();
+    }
   }
   applyTheme();
   bindAuthUI();
@@ -6492,8 +6521,10 @@ async function startApp() {
   bindBoxCollapse();
   switchView((location.hash || "").replace("#", "") || "board");
   showLoginIfNeeded();
-  if (reseeded) {
-    const msg = `演示数据已更新到 ${SEED_VERSION}，共 ${state.tasks.length} 条示例任务`;
+  if (reseeded || shiftedDays > 0) {
+    const msg = reseeded
+      ? `演示数据已更新到 ${SEED_VERSION}，共 ${state.tasks.length} 条示例任务`
+      : `演示数据已按今天顺延 ${shiftedDays} 天，逾期仍为 2 条`;
     if ($("#authOverlay").hidden) toast(msg, "success");
     else pendingBootToast = msg;
   }

@@ -295,7 +295,7 @@ NexusBoard 是一个**纯前端、单用户、零依赖**的看板式项目工�
 ## 6. 验收方式
 
 1. 每条 AC 必须能用「给定 / 当 / 则」判定，并落在 `docs/traceability.md` 的 FR → AC → TC → 代码锚点行中。
-2. 自动证据：`npm run verify`（lint + 2250 条单测 + 22 项 WebDAV 链路 + 15 项 check）与 `npm run test:e2e`（138 条，报告写入 `docs/e2e-results.json`）。
+2. 自动证据：`npm run verify`（lint + 2259 条单测 + 22 项 WebDAV 链路 + 15 项 check）与 `npm run test:e2e`（138 条，报告写入 `docs/e2e-results.json`）。
 3. 人工证据：`MANUAL` 条目按 `docs/review/02-manual-checklist.md` 当面核对并在矩阵记录日期。
 4. 变更控制：新增或修改 FR 必须先在 SPEC 增 AC，再改矩阵，最后改代码，并生成 `docs/changes/CHG-*.md` 记录。
 
