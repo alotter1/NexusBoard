@@ -10,6 +10,7 @@ import { compileQuery, formatQueryError } from "./lib/query/index.js";
 import { criticalPath } from "./lib/dag.js";
 import { renderMarkdown } from "./lib/markdown.js";
 import { migrateSnapshot, CURRENT_VERSION } from "./lib/schema.js";
+import { needsDemoReseed } from "./lib/seed-migrate.js";
 import { runRules, validateRule, describeRule, TRIGGERS, ACTIONS, CONDITION_FIELDS } from "./lib/automation.js";
 import { auditProject, summarize as summarizeHealth, autoFix } from "./lib/health.js";
 import { summarize as summarizeWork, formatWeekly, weekRange, formatDuration, activeSeconds } from "./lib/worklog.js";
@@ -474,6 +475,7 @@ function persistDataSource(type, config) {
 /* 撤销栈：保存前记录上一份快照。只存内存，刷新即清空（见 docs/decisions.md D-12） */
 const saveHistory = createHistory({ limit: 50 });
 let bootDone = false;      // 启动完成前不记录，避免把种子数据写进撤销栈
+let pendingBootToast = "";  // 数据重建的提示要等登录层收起来再弹，否则被 z-index 1000 盖住
 let historyLock = false;   // 撤销/重做自身触发的写入不再入栈
 let saveLabel = "修改";    // 本次写入的可读名称
 let lastSignature = "";
@@ -681,6 +683,10 @@ function showAuthOverlay() {
 function hideAuthOverlay() {
   $("#authOverlay").hidden = true;
   playIntro($("#app"), "app-in", 520);
+  if (pendingBootToast) {
+    toast(pendingBootToast, "success");
+    pendingBootToast = "";
+  }
 }
 
 function showLoginIfNeeded() {
@@ -6469,7 +6475,14 @@ function startHeartbeat() {
 async function startApp() {
   await initAccounts();
   initDataSource();
-  if (!(await loadFromDataSource())) { seed(); save(); }
+  const loaded = await loadFromDataSource();
+  let reseeded = false;
+  if (!loaded) {
+    seed(); save();
+  } else if (needsDemoReseed(state, SEED_VERSION)) {
+    // 本地是上一版原样演示数据（用户没动过）：整份重建，否则改完 seed 也看不到新数据
+    seed(); save(); reseeded = true;
+  }
   applyTheme();
   bindAuthUI();
   bindDataSourceUI();
@@ -6479,6 +6492,11 @@ async function startApp() {
   bindBoxCollapse();
   switchView((location.hash || "").replace("#", "") || "board");
   showLoginIfNeeded();
+  if (reseeded) {
+    const msg = `演示数据已更新到 ${SEED_VERSION}，共 ${state.tasks.length} 条示例任务`;
+    if ($("#authOverlay").hidden) toast(msg, "success");
+    else pendingBootToast = msg;
+  }
 
   // 启动基线：从这一刻起，任何真实数据变化才进撤销栈
   bootDone = true;
