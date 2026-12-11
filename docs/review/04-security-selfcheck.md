@@ -29,7 +29,7 @@
 
 | 条目 | 状态 | 说明 |
 |---|---|---|
-| D1 跑 gitleaks 扫历史 + 提交前 hook | **未做** | 仓库不是 git 仓库，无历史。一旦 `git init`，先全量扫一遍再加 hook |
+| D1 跑 gitleaks 扫历史 + 提交前 hook | **部分完成** | 仓库已推到 GitHub，`secrets` job 扫全量历史；本机 gitleaks 8.30.1 复扫 21 个提交 0 命中。pre-commit hook 未装：钩子只在装了它的人身上生效，`--no-verify` 一步就能绕开，把历史扫描交给 CI 更确定 |
 | D2 把 SAST 接进 CI | **已做** | `.github/workflows/verify.yml`，先只阻断严重级别 |
 | D3 挑三条告警交代理分诊 | 可做 | 见本文第五节，规则本身是确定性的，不依赖代理判断 |
 | D4 数代理占几项三要素 | **已做** | 见第二节表格 |
@@ -65,8 +65,8 @@
 | job | 内容 | 为什么放 CI |
 |---|---|---|
 | `gate` | `lint` → `test:unit` → `check` | 确定性，同一提交谁跑都同样结果，适合做「不许合入」 |
-| `secrets` | gitleaks，`fetch-depth: 0` | 密钥扫历史才有效，只扫工作区等于没扫 |
-| `sast` | semgrep `p/javascript`，只 `--severity=ERROR --error` | 第一天就全量阻断会被人关掉 |
+| `secrets` | gitleaks 8.30.1（固定版本二进制 + sha256 校验），`fetch-depth: 0` 扫全量历史 | 密钥扫历史才有效，只扫工作区等于没扫。没用 gitleaks-action：它按 push 事件算 `首个提交^..HEAD` 的范围，而首次推送带着根提交（无父提交），`^` 解析失败后它以 exit 1 收场——日志里写着 no leaks found，流水线却判红 |
+| `sast` | semgrep `p/javascript`，只 `--severity=ERROR --error`，范围限 `js` / `src` / `index.html` / `css` | 第一天就全量阻断会被人关掉。范围收窄是因为 `react-insecure-request` 会把任何 `http://` 判成高危，而工程脚本必须访问 `127.0.0.1` 起本地服务、读 CDP 调试端口——那不是代码问题，是规则不认识同机通信 |
 
 E2E（`src/tests/e2e-run.mjs`）**不进 CI**：它需要本机 Edge 与 CDP，CI 上噪声大于收益，仍由提交前本地执行，`check` 继续用「报告时间晚于源码」这一条卡住它。
 
@@ -76,7 +76,7 @@ E2E（`src/tests/e2e-run.mjs`）**不进 CI**：它需要本机 Edge 与 CDP，C
 |---|---|---|
 | 演示账号口令硬编码 | `js/app.js` 的 `DEMO_PASSWORD` | 它是演示账号，必须在登录页能被照抄，属有意公开。真项目应改为首次启动随机生成并只打印到服务端控制台 |
 | 数据源密码明文存 localStorage | `nexusboard.datasource.v1` | 本地单机工具，凭据不出本机；「记住密码」是用户显式勾选。接口除同源校验外无 token，`Host` / `Origin` 可被非浏览器客户端伪造，DNS rebinding 是残余面 |
-| 无 git 历史 | 仓库根 | 课程提交形态决定；`git init` 后按 D1 补 gitleaks + pre-commit |
+| 无 pre-commit hook | 本机 `.git/hooks` | 钩子只对装了它的人生效，`--no-verify` 一步绕开；历史扫描由 CI 的 `secrets` job 兜底，比钩子更难绕过 |
 | `esc-html` 的漏报面 | 见 4.1 边界 | 启发式规则的固有代价，换精确性就要上 AST 与数据流分析，超出零依赖前提 |
 | WebDAV 代理是 SSRF 面 | `scripts/lib/dav-api.mjs` | 浏览器过不了别人的 CORS，只能让本机服务代跑；本机能访问的 http 地址，页面就能让它去访问。已限同源 + 只允许 http(s) + 密码不回显，但地址本身不做内网段拦截——用户的正当用法恰恰常常是内网 NAS（如 `192.168.x.x`），拦了就废掉一半场景。**边界已由 `npm run verify:dav` 回归**：跨站 Origin 403、`file:` 与内嵌账号被拒、响应体与服务端日志均不含密码 |
 | Service Worker 扩大了持久化面 | `sw.js` | 离线缓存会把页面与脚本留在磁盘上，与「本地单机」的威胁模型一致，但确实比纯内存多一份拷贝。策略是网络优先、只缓存同源 GET，且不缓存 `/__nexusboard/*` |
