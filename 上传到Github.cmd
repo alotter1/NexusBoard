@@ -34,7 +34,7 @@ echo.
 echo    如果弹出 GitHub 登录窗口，点「Sign in with your browser」，
 echo    在浏览器里登录并点 Authorize 授权一次，然后回到黑窗口等它跑完。
 echo.
-git push -u origin master
+git push -u origin HEAD
 if errorlevel 1 goto :failed
 
 echo.
