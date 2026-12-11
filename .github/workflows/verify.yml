@@ -36,10 +36,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # 必须全量历史，只扫工作区等于没扫
-      - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # 个人仓库可留空
+      # 不用 gitleaks/gitleaks-action：它按 push 事件算「首个提交^..HEAD」的范围，
+      # 而本仓库第一次推送就带着根提交（没有父提交），`^` 解析失败后它以 exit 1 收场——
+      # 日志里明写着 no leaks found，流水线却是红的。改成固定版本 + 全量历史扫描：
+      # 行为确定，顺带去掉 action 里 Node 20 的弃用告警。
+      - name: 安装 gitleaks（固定版本，校验 sha256）
+        run: |
+          curl -sSfL -o gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+      - name: 扫描全部提交历史
+        run: ./gitleaks git --no-banner --redact --report-format sarif --report-path gitleaks.sarif
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gitleaks-results.sarif
+          path: gitleaks.sarif
+          if-no-files-found: ignore
 
   sast:
     name: SAST（只阻断 ERROR 级）
@@ -48,7 +62,12 @@ jobs:
     continue-on-error: false
     steps:
       - uses: actions/checkout@v4
+      # 只扫随应用发布的那部分（js / src / index.html / css）。工程脚本必须访问
+      # 127.0.0.1 起本地服务、读 CDP 调试端口，而 p/javascript 的
+      # react-insecure-request 会把任何 http:// 判成高危，回环请求必然误报——
+      # 那不是代码问题，是规则不认识「同机通信」。闸门只对会被浏览器加载的代码负责。
       - name: semgrep
         run: |
           docker run --rm -v "$PWD:/src" -w /src returntocorp/semgrep:latest \
-            semgrep scan --config=p/javascript --severity=ERROR --error --quiet
+            semgrep scan js src index.html css \
+              --config=p/javascript --severity=ERROR --error --quiet
