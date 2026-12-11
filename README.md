@@ -81,8 +81,8 @@ sw.js / manifest.webmanifest / icons/
 | 开发计划与里程碑 | `docs/DEVELOPMENT-PLAN.md` |
 | 逐条验收标准 | `docs/specs/SPEC-*.md`（35 份，478 条 AC） |
 | 需求→用例→代码的对应 | `docs/traceability.md` |
-| 每个判断当时否掉了什么 | `docs/decisions.md`（77 条） |
-| 每次改动的为什么与结果 | `docs/changes/`（43 条） |
+| 每个判断当时否掉了什么 | `docs/decisions.md`（83 条） |
+| 每次改动的为什么与结果 | `docs/changes/`（52 条） |
 | 审查规范与安全自查 | `docs/review/`（总纲 + 5 份分册） |
 | 改动必须遵守的规则 | `AGENTS.md` 及各级子目录 AGENTS（共 17 份） |
 
